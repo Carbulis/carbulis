@@ -1,0 +1,53 @@
+# --- Secrets et configuration locale : JAMAIS dans Git ---
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+*_ed25519
+*.kdbx
+secrets/
+credentials*.json
+service-account*.json
+.coolify/
+# --- Données et sauvegardes ---
+*.dump
+*.dmp
+*.sql.gz
+*.bak
+pgdata/
+data/raw/
+*.sqlite3
+# --- Python ---
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+htmlcov/
+.coverage
+# --- Node / TypeScript ---
+node_modules/
+dist/
+build/
+.next/
+.turbo/
+*.tsbuildinfo
+npm-debug.log*
+pnpm-debug.log*
+# --- Éditeurs et système ---
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+# --- Journaux ---
+*.log
+logs/
