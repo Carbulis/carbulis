@@ -51,3 +51,7 @@ Thumbs.db
 # --- Journaux ---
 *.log
 logs/
+
+# --- Données de la base (CSV), jamais dans Git ---
+db/donnees/
+db/resultats/
