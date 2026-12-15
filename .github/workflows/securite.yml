@@ -1,0 +1,23 @@
+name: securite
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  gitleaks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      # CLI via l'image officielle (l'action gitleaks-action impose une licence pour les organisations).
+      # À FAIRE : remplacer :latest par une version fixe vérifiée sur github.com/gitleaks/gitleaks/releases.
+      - name: Recherche de secrets dans tout l'historique
+        run: docker run --rm -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:latest detect --source=/repo --redact --no-banner --verbose
+  pas-d-adresse-serveur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Aucune adresse IP de serveur dans le dépôt
+        run: bash scripts/verifier_pas_d_adresse_serveur.sh
