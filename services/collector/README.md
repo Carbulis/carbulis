@@ -50,3 +50,16 @@ DATACARBU_TEST_DSN="dbname=datacarbu_test" python -m pytest   # + tests sur une 
 ```
 
 La base de test doit avoir un nom finissant par `_test` : les tests en refusent toute autre. Ils recréent le schéma `datacarbu` et ne doivent jamais viser la base partagée. La CI les lance sur une base PostgreSQL jetable.
+
+## Prévision quotidienne
+
+```
+python -m datacarbu_collector forecast
+```
+
+Recalcule, pour chaque carburant, la prévision à 7 jours du prix moyen et l'écrit dans la table `prevision` (script `db/migrations/08_previsions_api.sql`). Méthode : régression linéaire pondérée sur les 14 derniers jours fiables, tendance amortie, intervalle à 80 % (voir `datacarbu_collector/forecast.py`). Un jour n'est fiable que s'il repose sur au moins 100 stations ; en dessous de 8 jours fiables, **aucune prévision n'est écrite** pour ce carburant.
+
+- Chaque exécution laisse une ligne dans le journal `collecte_api` avec `source = 'PREVISION_QUOTIDIENNE'` (même statuts : `succes`, `partiel` si un carburant n'a pas assez de données, `echec`).
+- Relancer le même jour remplace la prévision du jour, sans doublon.
+- **Coolify** : dans l'application du collecteur, ajouter une seconde tâche planifiée : commande `python -m datacarbu_collector forecast`, fréquence `15 4 * * *` (chaque nuit). Le compte `datacarbu_collecte` reçoit les droits nécessaires par le script 08.
+- Vérification : `SELECT carburant_id, date_calcul, count(*) FROM datacarbu.prevision GROUP BY 1, 2 ORDER BY 2 DESC LIMIT 6;`
