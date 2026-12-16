@@ -1,0 +1,10 @@
+INSTALLER BMAD DANS TON PROJET CARBULIS
+
+1. Dézippe ce dossier.
+2. Copie son CONTENU (_bmad, _bmad-output, .claude, skills-lock.json, CLAUDE.md)
+   à la racine de ton dépôt local Carbulis (le dossier qui contient .git).
+   Attention : les dossiers commençant par un point sont cachés.
+   Sur Mac : Cmd + Maj + . pour les afficher.
+3. Ouvre le dossier dans Claude Code : il lit CLAUDE.md tout seul.
+4. Envoie-le sur GitHub par une pull request (jamais directement sur main).
+   Le contrôle automatique vérifie qu'il n'y a ni secret ni adresse de serveur.

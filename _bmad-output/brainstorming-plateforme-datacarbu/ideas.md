@@ -1,0 +1,66 @@
+---
+topic: 'Plateforme client DATACarbu (Routalis) : ce que les prix carburants publics peuvent devenir comme produit'
+goal: Décider quel produit construire, pour qui, et quel premier périmètre (Must) montrer au comité de direction
+mode: autonomous
+created: 2026-12-15T09:49
+status: complete
+---
+
+- (technique by coach) started Job to Be Done
+- (idea by coach) Job du gestionnaire de flotte : prouver à sa direction que le poste carburant est piloté, pas subi
+- (idea by coach) Job du conducteur : faire le plein sans détour ni mauvaise surprise de prix, en moins de dix secondes à l'arrêt
+- (idea by coach) Job du chargé de clientèle Routalis : répondre à un client en un appel avec un chiffre chiffré et daté
+- (idea by coach) Job de la direction (Antoine Mercier) : voir que les données publiques deviennent un produit qui se vend
+- (idea by coach) Job de la CTO (Inès) : une base fiable sur laquelle agents et analyses reposent sans retouche
+- (idea by coach) Le vrai job n'est pas « voir les prix » (le public le fait déjà) mais « savoir quoi faire » : où, quand, combien économisé
+- (idea by coach) Alerte « le plein ici ce soir coûte X de plus que demain » plutôt qu'un tableau de prix
+- (idea by coach) Economie estimée par flotte type : le chiffre unique que le gestionnaire peut transmettre à sa direction
+- (idea by coach) Classement des stations par coût réel du détour (prix, distance, temps), pas par prix seul
+- (idea by coach) Rapport mensuel prêt à envoyer au dirigeant d'un client : dépenses, écart à la médiane régionale, économies manquées
+- (idea by coach) Vue « mes cartes carburant » croisant les transactions Routalis et les prix du jour, si ces données existent (hypothèse à confirmer)
+- (idea by coach) Mode hors ligne dégradé pour le conducteur en zone sans réseau : dernière carte connue des prix
+- (idea by coach) Tri par carburant du véhicule : gazole, SP95-E10, GPL, E85, selon la flotte
+- (idea by coach) Filtre par services de la station (lavage, 24h/24, gonflage) utile aux utilisateurs poids lourds ou livraison
+- (idea by coach) Message du chargé de clientèle généré à partir des chiffres, relu par lui avant envoi
+- (technique by coach) started Assumption Reversal
+- (idea by coach) Hypothèse : les prix à la pompe sont l'information rare. Inverse : elle est publique, la rareté est l'interprétation
+- (idea by coach) Hypothèse : plus de données = plus de valeur. Inverse : un seul indicateur bien choisi vaut plus qu'un tableau de bord
+- (idea by coach) Hypothèse : le prédictif est le cœur du produit. Inverse : si le modèle ne bat pas « prix de demain = prix d'aujourd'hui », on vend le descriptif et on le dit
+- (idea by coach) Hypothèse : les clients veulent une plateforme. Inverse : ils veulent peut-être un e-mail hebdomadaire de trois lignes
+- (idea by coach) Hypothèse : l'IA doit décider. Inverse : l'IA propose, l'humain valide les recommandations avant diffusion au client
+- (idea by coach) Hypothèse : couverture nationale dès le départ. Inverse : commencer par un département ou une région pilote
+- (idea by coach) Hypothèse : le conducteur veut une application. Inverse : il veut un lien ou un SMS depuis un outil qu'il utilise déjà
+- (idea by coach) Hypothèse : la fraîcheur à 10 minutes est utile. Inverse : pour une flotte, l'heure n'a d'importance que pour la décision du jour
+- (idea by coach) Hypothèse : le prix le plus bas gagne. Inverse : une station un peu plus chère mais sur le trajet fait gagner du temps et des kilomètres
+- (idea by coach) Hypothèse : la donnée publique est propre. Inverse : ruptures, stations fermées et prix aberrants exigent une confiance affichée (date de relevé, fiabilité)
+- (idea by coach) Hypothèse : tous les clients se ressemblent. Inverse : artisan avec 3 véhicules et collectivité avec 300 n'ont pas les mêmes écrans
+- (idea by coach) Hypothèse : le produit est gratuit pour tous. Inverse : une partie (prix du jour) gratuite, l'analyse payante (à valider par la direction)
+- (technique by coach) started One Feature Only
+- (idea by coach) Une seule fonction : « où faire le plein aujourd'hui, avec le gain estimé » pour un itinéraire donné
+- (idea by coach) Une seule fonction côté gestionnaire : un indicateur d'économie potentielle mensuelle par flotte
+- (idea by coach) Une seule fonction côté Routalis : une alerte hausse prévue à 7 jours par département, diffusée aux clients concernés
+- (idea by coach) La fonction retenue au final pour le prototype dépendra des entretiens utilisateurs (étape 4) : ne pas la figer trop tôt
+- (idea by coach) La recherche de station la moins chère près de moi est la porte d'entrée évidente mais elle existe déjà ailleurs : à vérifier avant de la déclarer différenciante
+- (idea by coach) Différenciation plausible : relier prix, trajet de la flotte et alertes plutôt que lister des prix
+- (technique by coach) started Failure Analysis
+- (idea by coach) Échec classique : application jolie, personne ne l'ouvre après la première semaine (pas de raison de revenir)
+- (idea by coach) Échec classique : prévision erronée de 5 centimes qui détruit la confiance du gestionnaire
+- (idea by coach) Échec classique : données de stations fermées ou en rupture traitées comme des prix valides
+- (idea by coach) Échec classique : agent IA qui envoie un message au client sans validation humaine
+- (idea by coach) Échec classique : indicateur d'économie annoncé sans méthode de calcul expliquée, donc contesté
+- (idea by coach) Échec classique : dépendance à une API publique qui change de format sans prévenir
+- (idea by coach) Échec classique : interface au contraste insuffisant en plein soleil, illisible pour le conducteur
+- (idea by coach) Échec classique : données personnelles de véhicules ou de conducteurs exposées par un compte mal protégé
+- (idea by coach) Réponse : afficher toujours la date et la fiabilité d'une donnée, et un intervalle plutôt qu'un chiffre unique pour les prévisions
+- (idea by coach) Réponse : le modèle prédictif est comparé à la référence naïve et le résultat est publié, même négatif (exigence de l'étape 2)
+- (idea by coach) Réponse : compte en lecture seule pour les analyses et agents (déjà créé à l'étape 1)
+- (idea by coach) Réponse : collecte automatisée avec journal d'exécution et alerte en cas de changement de format
+- (question by coach) Routalis possède-t-elle les données de transaction de ses cartes carburant, et peut-on les croiser avec les prix publics ?
+- (question by coach) Qui sont les clients pilotes et combien de temps ont-ils pour tester ?
+- (question by coach) Quel budget et quel délai pour le prototype ? Quel est le critère de réussite du comité de direction ?
+- (question by coach) Les clients sont-ils prêts à payer, et pour quoi précisément ?
+- (question by coach) Quelle couverture géographique de l'historique est utile : France entière ou départements pilotes ?
+- (question by coach) Quelles obligations de protection des données s'appliquent aux données de flotte ?
+- (insight by coach) Valeur : transformer un prix public en décision chiffrée (où, quand, combien économisé), pas en liste de prix
+- (insight by coach) Risque central : promettre une prévision que le modèle ne bat pas sur la référence naïve ; le produit doit tenir même sans prédictif
+- (insight by coach) Direction proposée : cible gestionnaire de flotte, indicateur d'économie + alerte, conducteur en accès simple, humain dans la boucle pour tout message client
