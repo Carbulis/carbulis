@@ -39,3 +39,18 @@ class Settings:
         if not dsn:
             raise ConfigError("DATACARBU_DSN is not set (connection string of the collector account)")
         return cls(dsn=dsn)
+
+
+# Daily file of the ministry (zipped XML, one <pdv> per station with its <fermeture> nodes).
+# Overridable with DATACARBU_FERMETURES_URL (public address, not a secret); https only.
+DAILY_FILE_URL = "https://donnees.roulez-eco.fr/opendata/jour"
+SOURCE_CLOSURES = "MINEFI_FERMETURES"
+MIN_DAILY_STATIONS = 1000          # fewer <pdv> than this: the file is truncated or not the right one
+MAX_XML_BYTES = 500 * 1024 * 1024  # protection against a zip bomb
+
+
+def closures_url() -> str:
+    url = os.environ.get("DATACARBU_FERMETURES_URL", DAILY_FILE_URL)
+    if not url.startswith("https://"):
+        raise ConfigError("DATACARBU_FERMETURES_URL must start with https://")
+    return url

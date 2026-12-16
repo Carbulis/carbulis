@@ -63,3 +63,20 @@ Recalcule, pour chaque carburant, la prévision à 7 jours du prix moyen et l'é
 - Relancer le même jour remplace la prévision du jour, sans doublon.
 - **Coolify** : dans l'application du collecteur, ajouter une seconde tâche planifiée : commande `python -m datacarbu_collector forecast`, fréquence `15 4 * * *` (chaque nuit). Le compte `datacarbu_collecte` reçoit les droits nécessaires par le script 08.
 - Vérification : `SELECT carburant_id, date_calcul, count(*) FROM datacarbu.prevision GROUP BY 1, 2 ORDER BY 2 DESC LIMIT 6;`
+
+## Fermetures de stations (INV-2)
+
+```
+python -m datacarbu_collector closures
+```
+
+Le flux instantané ne contient **aucun** champ de fermeture. Cette commande lit le fichier quotidien du ministère (XML zippé : un `<pdv>` par station avec ses balises `<fermeture type debut fin>`) et alimente la table `fermeture` du script 01 (types `T` = temporaire, `D` = définitive). Elle ajoute les colonnes et la vue du script `db/migrations/09_fermetures.sql`, à lancer avant.
+
+- Une fermeture n'est jamais supprimée. Chaque exécution met à jour `derniere_vue` pour celles qui figurent encore dans le fichier ; une date de fin qui apparaît plus tard est mise à jour.
+- **Pour savoir si une station est fermée, lire la vue `v_fermeture_en_cours`** : début passé, fin absente ou à venir, et vue dans les 3 derniers jours. Si le collecteur s'arrête, la vue se vide au lieu de montrer des fermetures périmées. Les lignes historiques (sans `derniere_vue`) n'y apparaissent jamais.
+- Une ligne du journal `collecte_api` par exécution, avec la source `MINEFI_FERMETURES`. Un fichier de moins de 1000 stations est refusé (tronqué ou mauvais fichier) et rien n'est enregistré. Stations inconnues : comptées, jamais créées.
+- Adresse du fichier : par défaut celle du ministère ; modifiable avec la variable `DATACARBU_FERMETURES_URL` (https obligatoire, pas un secret).
+- **Coolify** : une troisième tâche planifiée dans l'application du collecteur : commande `python -m datacarbu_collector closures`, fréquence `30 5 * * *` (chaque matin).
+
+Limite à connaître : le format (balise `<fermeture>`, attributs `type`, `debut`, `fin`) vient de la description officielle sur data.gouv.fr ; il n'a pas pu être vérifié sur un vrai fichier au moment de l'écriture. Au premier lancement, lire le journal (`SELECT statut, nb_lignes_recues, message_erreur FROM datacarbu.collecte_api WHERE source = 'MINEFI_FERMETURES' ORDER BY id_collecte DESC LIMIT 3;`) : `nb_lignes_recues` à 0 alors que des stations sont fermées signalerait un format différent.
+
