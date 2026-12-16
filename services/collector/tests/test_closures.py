@@ -120,3 +120,35 @@ def test_url_must_be_https(monkeypatch):
     monkeypatch.setenv("DATACARBU_FERMETURES_URL", "http://example.test/x")
     with pytest.raises(ConfigError):
         closures_url()
+
+
+# Excerpt in the format of the real daily file (PrixCarburants_quotidien_20261215.xml, checked on 2026-12-16):
+# type is a letter, dates are ISO with a "T", fin="" when no end is announced, ISO-8859-1, and a station
+# can appear in two <pdv> nodes.
+REAL_FORMAT = """<?xml version="1.0" encoding="ISO-8859-1" standalone="yes"?>
+<pdv_liste>
+  <pdv id="1200004" latitude="" longitude="" cp="01200" pop="R">
+    <adresse>79 RUE DE LA REPUBLIQUE</adresse>
+    <ville>BELLEGARDE</ville>
+    <services/>
+    <fermeture type="T" debut="2009-02-01T00:00:00" fin=""/>
+  </pdv>
+  <pdv id="1200004" latitude="" longitude="" cp="01200" pop="R">
+    <rupture id="6" nom="SP98" debut="2024-04-12T08:49:49" fin="" type="definitive"/>
+    <fermeture type="T" debut="2009-02-01T00:00:00" fin=""/>
+  </pdv>
+  <pdv id="1210001" latitude="4625389" longitude="611817" cp="01210" pop="R">
+    <fermeture type="T" debut="2025-10-08T00:00:00" fin="2026-12-31T00:00:00"/>
+    <fermeture type="D" debut="2023-09-22T00:00:00" fin=""/>
+  </pdv>
+</pdv_liste>""".encode("iso-8859-1")
+
+
+def test_parses_the_real_file_format():
+    closures, stats = parse_closures(REAL_FORMAT)
+    assert (stats.stations, stats.received, stats.invalid) == (3, 4, 0)
+    assert len(closures) == 3                              # the same closure in two <pdv> counts once
+    assert sorted((c.station_id, c.kind) for c in closures) == [(1200004, "T"), (1210001, "D"), (1210001, "T")]
+    temp = next(c for c in closures if c.station_id == 1210001 and c.kind == "T")
+    assert temp.start == datetime(2025, 10, 8) and temp.end == datetime(2026, 12, 31)
+    assert next(c for c in closures if c.station_id == 1200004).end is None
