@@ -1,27 +1,71 @@
 """API REST DATACarbu : le seul point d'accès de l'interface aux données (elle ne se connecte jamais à la base).
 
-Lecture seule. Les routes /v1 exigent une clé (en-tête X-API-Key) ; /sante est publique et ne révèle rien de sensible.
+Lecture seule, sauf trois routes POST qui relaient vers Mastra (interne). Les routes /v1 exigent une clé (en-tête X-API-Key) ; /sante est publique et ne révèle rien de sensible.
 """
+import logging
 import math
+from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Path, Query, Request
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from . import queries
 from .auth import client_for
 from .config import Settings
 from .db import Database
+from .mastra_client import MastraClient, MastraRejected, MastraUnavailable, quote_run_id
 
 MAX_RADIUS_KM = 100
 MAX_LIMIT = 50
 MAX_HISTORY_DAYS = 90
 
+log = logging.getLogger("datacarbu_api")
 
-def create_app(settings: Settings, db: Database) -> FastAPI:
+
+class Question(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    question: Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=1000)]
+
+
+class ReportRequest(BaseModel):
+    """Le client du rapport est celui de la clé X-API-Key : on ne peut pas demander le rapport d'un autre."""
+    model_config = ConfigDict(extra="forbid")
+    code_departement: str = Field(pattern=r"^([0-9]{2}|2[AB]|97[1-6])$")
+    carburant: Literal["Gazole", "SP95", "E85", "GPLc", "E10", "SP98"]
+    semaine_du: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$", description="Premier jour de la semaine (AAAA-MM-JJ)")
+
+
+class ReportDecision(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    decision: Literal["valider", "modifier", "refuser"]
+    relecteur: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    texte_modifie: Annotated[str, StringConstraints(max_length=10000)] | None = None
+    note: Annotated[str, StringConstraints(max_length=1000)] | None = None
+
+
+RUN_ID = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{8,64}$")]
+
+
+def create_app(settings: Settings, db: Database, mastra: MastraClient | None = None) -> FastAPI:
     app = FastAPI(title="DATACarbu API", version="0.1.0", docs_url="/docs", redoc_url=None)
     if settings.cors_origins:
-        app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET"],
-                           allow_headers=["X-API-Key"])
+        app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST"],
+                           allow_headers=["X-API-Key", "Content-Type"])
+    if mastra is None and settings.mastra_url and settings.mastra_token:
+        mastra = MastraClient(settings.mastra_url, settings.mastra_token)
+
+    def relay(path: str, payload: dict) -> dict:
+        """Relaie vers Mastra. Sans Mastra configuré : 503. Le détail d'une panne reste dans les journaux."""
+        if mastra is None:
+            raise HTTPException(503, "Le service d'analyse n'est pas disponible.")
+        try:
+            return mastra.post(path, payload)
+        except MastraRejected as exc:
+            raise HTTPException(422 if exc.status == 400 else 404, exc.message)
+        except MastraUnavailable as exc:
+            log.error("Mastra %s : %s", path.split("/")[1], exc)
+            raise HTTPException(502, "Le service d'analyse n'a pas pu répondre. Réessayez plus tard.")
 
     def require_key(request: Request) -> str:
         name = client_for(request.headers.get("X-API-Key"), settings.api_keys)
@@ -113,6 +157,30 @@ def create_app(settings: Settings, db: Database) -> FastAPI:
         return {"carburant": label, "calculee_le": head["date_calcul"], "tendance": head["tendance"],
                 "confiance": head["confiance"], "jours_utilises": head["nb_jours_utilises"],
                 "points": [{k: r[k] for k in ("date_cible", "prix_prevu", "prix_bas", "prix_haut")} for r in rows]}
+
+    @app.post("/v1/agent/question", tags=["Analyse"])
+    def question(body: Question, _: str = Depends(require_key)):
+        """Pose une question à l'agent superviseur (réponse, outils appelés, coût)."""
+        return relay("/agent/ask", {"question": body.question})
+
+    @app.post("/v1/rapports", tags=["Analyse"])
+    def lancer_rapport(body: ReportRequest, client: str = Depends(require_key)):
+        """Lance le rapport hebdomadaire : renvoie un brouillon EN ATTENTE de validation (jamais envoyé au client)."""
+        return relay("/workflows/weekly-client-report",
+                     {"clientId": client, "codeDepartement": body.code_departement,
+                      "carburant": body.carburant, "semaineDu": body.semaine_du})
+
+    @app.post("/v1/rapports/{run_id}/decision", tags=["Analyse"])
+    def decider_rapport(run_id: RUN_ID, body: ReportDecision, _: str = Depends(require_key)):
+        """Valide, modifie ou refuse un brouillon en attente. « modifier » exige texte_modifie."""
+        if body.decision == "modifier" and not (body.texte_modifie or "").strip():
+            raise HTTPException(422, "texte_modifie est obligatoire pour la décision « modifier ».")
+        payload = {"decision": body.decision, "relecteur": body.relecteur}
+        if body.texte_modifie is not None:
+            payload["texteModifie"] = body.texte_modifie
+        if body.note is not None:
+            payload["note"] = body.note
+        return relay(f"/workflows/weekly-client-report/{quote_run_id(run_id)}/review", payload)
 
     return app
 

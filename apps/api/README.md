@@ -13,6 +13,11 @@ Python 3.12, FastAPI. Documentation interactive : `/docs`.
 | `GET /v1/stations/{id}` | clé | derniers prix par carburant (avec date), ruptures, horaires de la semaine |
 | `GET /v1/prix/historique?carburant=&jours=30` | clé | prix moyen par jour et nombre de stations qui le fondent |
 | `GET /v1/previsions?carburant=gazole` | clé | dernière prévision à 7 jours (estimation non officielle, intervalle à 80 %) ; 404 si les données sont insuffisantes |
+| `POST /v1/agent/question` | clé | question à l'agent superviseur Mastra : `{"question": "..."}` → réponse, outils appelés, coût |
+| `POST /v1/rapports` | clé | lance le rapport hebdomadaire : `{"code_departement","carburant","semaine_du"}` → brouillon **en attente de validation** (le client est celui de la clé) |
+| `POST /v1/rapports/{run_id}/decision` | clé | `{"decision": "valider\|modifier\|refuser", "relecteur", "texte_modifie?", "note?"}` ; « modifier » exige `texte_modifie` |
+
+Les trois routes `POST` relaient vers le serveur Mastra interne (jamais appelé par le navigateur). Sans `MASTRA_URL`, elles répondent 503 ; si Mastra est en panne, 502 sans détail. Le reste de l'API reste en lecture seule.
 
 Bornes : rayon 100 km au plus, 50 stations au plus, 90 jours d'historique au plus. Les prix signalés comme anomalies (`est_anomalie`) ne sont jamais renvoyés.
 
@@ -35,13 +40,15 @@ La commande affiche la clé à transmettre au client et la ligne à ajouter à `
 |---|---|
 | `DATACARBU_API_DSN` | connexion de la base avec le compte **`datacarbu_lecture`** (SELECT seulement, créé par `db/migrations/03_comptes.sql`) |
 | `API_KEYS` | `client1:empreinte1,client2:empreinte2` |
+| `MASTRA_URL` | adresse interne du serveur Mastra (ex. `http://mastra:4111`), facultative |
+| `MASTRA_INTERNAL_TOKEN` | jeton partagé avec Mastra (32 caractères au moins) ; va avec `MASTRA_URL` |
 | `CORS_ORIGINS` | adresses autorisées à appeler l'API depuis un navigateur, séparées par des virgules (vide : aucune) |
 
 ## Mise en place dans Coolify
 
 1. Base : lancer `db/migrations/08_previsions_api.sql` (déjà dans `run_all.sql`), puis choisir le mot de passe : `\password datacarbu_lecture`.
 2. Nouvelle application depuis ce dépôt, *Base Directory* `/apps/api`, type *Dockerfile*, port 8000.
-3. Renseigner les trois variables ci-dessus.
+3. Renseigner les variables ci-dessus.
 4. Vérification de santé : `/sante`.
 
 ## Garde-fous
@@ -50,7 +57,7 @@ La commande affiche la clé à transmettre au client et la ligne à ajouter à `
 - Paramètres bornés et validés avant toute requête ; SQL toujours paramétré.
 - Le message d'erreur d'une base indisponible ne révèle aucune adresse ni aucun identifiant.
 
-Limites connues : pas de limitation du nombre d'appels par client (à placer devant l'API dans Coolify si besoin) ; pas de journal des appels par client.
+Limites connues : toute clé valide peut lancer un rapport pour son client et décider d'un rapport dont elle connaît l'identifiant (pas de rôle « relecteur » distinct) ; pas de limitation du nombre d'appels par client (à placer devant l'API dans Coolify si besoin) ; pas de journal des appels par client.
 
 ## Tests
 
