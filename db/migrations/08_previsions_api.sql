@@ -32,6 +32,17 @@ CREATE INDEX IF NOT EXISTS ix_prevision_recente ON prevision (carburant_id, date
 -- 2. Collecteur : écrit les prévisions (pas de DELETE) et lit les relevés pour les calculer.
 GRANT SELECT, INSERT, UPDATE ON prevision TO datacarbu_collecte;
 
+-- Le compte de lecture est normalement créé par le script 03 ; on le crée ici s'il manque
+-- (base de test, ou ordre de scripts différent). Sans mot de passe : \password datacarbu_lecture.
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'datacarbu_lecture') THEN
+    CREATE ROLE datacarbu_lecture LOGIN;
+  END IF;
+  EXECUTE format('GRANT CONNECT ON DATABASE %I TO datacarbu_lecture', current_database());
+END $$;
+GRANT USAGE ON SCHEMA datacarbu TO datacarbu_lecture;
+
 -- 3. API : lecture seule (le compte datacarbu_lecture existe depuis le script 03).
 GRANT SELECT ON prevision TO datacarbu_lecture;
 GRANT SELECT ON ALL TABLES IN SCHEMA datacarbu TO datacarbu_lecture;
