@@ -1,4 +1,6 @@
 /** fetch signature used by tools calling public APIs; replaced by a fake in tests. */
+import { toInstant } from "./paris-time.js";
+
 export type FetchLike = (url: string, init?: { signal?: AbortSignal }) => Promise<{
   ok: boolean;
   status: number;
@@ -23,8 +25,8 @@ export type Fuel = (typeof FUELS)[number];
 export const STALE_AFTER_HOURS = 48;
 
 export function ageInHours(date: Date | string | null | undefined, now: Date): number | null {
-  if (!date) return null;
-  const time = new Date(date).getTime();
-  if (Number.isNaN(time)) return null;
+  const instant = toInstant(date);
+  if (!instant) return null;
+  const time = instant.getTime();
   return Math.round(((now.getTime() - time) / 3_600_000) * 10) / 10;
 }

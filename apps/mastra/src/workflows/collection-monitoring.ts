@@ -1,6 +1,7 @@
 import { createStep, createWorkflow } from "@mastra/core/workflows";
 import { z } from "zod";
 import { getDefaultDb, type ReadOnlyDb } from "../lib/db.js";
+import { toInstant, toIso } from "../lib/paris-time.js";
 
 /**
  * Daily monitoring of the price collection (point 2 of the task split).
@@ -53,8 +54,8 @@ type LogRow = {
   dernier_prix_publie: Date | string | null;
 };
 
-const iso = (v: Date | string | null) => (v === null ? null : new Date(v).toISOString());
-const minutesSince = (v: string | null, now: Date) => (v === null ? null : Math.round((now.getTime() - new Date(v).getTime()) / 60000));
+const iso = (v: Date | string | null) => toIso(v);
+const minutesSince = (v: string | null, now: Date) => (v === null ? null : Math.round((now.getTime() - (toInstant(v)?.getTime() ?? now.getTime())) / 60000));
 
 export async function readCollectionLog(db: ReadOnlyDb): Promise<z.infer<typeof logFigures>> {
   const [row] = await db.query<LogRow>(COLLECTION_LOG_SQL);

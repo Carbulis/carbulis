@@ -1,6 +1,6 @@
 # Répartition des tâches — Carbulis (DATACarbu)
 
-Mise à jour : 16 décembre 2026.
+Mise à jour : 16 décembre 2026 (avancement de Flora coché le 16/12 en fin de journée).
 Base : le cahier des charges du directeur général de Routalis (points 1 à 3 et livrables 20 à 22).
 
 ## Déjà fait
@@ -38,17 +38,17 @@ Base : le cahier des charges du directeur général de Routalis (points 1 à 3 e
 
 ### Point 2
 
-- [ ] Au moins 5 outils, chacun avec un schéma d'entrée et de sortie typé et une description claire : requête SQL en lecture seule, prix en temps réel, géocodage d'une adresse, stations proches, lecture des prévisions, préparation d'une alerte (jamais exécutée sans validation humaine).
-- [ ] Au moins 3 agents, dont un superviseur qui confie chaque demande à l'agent le plus compétent (instructions, outils, mémoire).
-- [ ] Au moins 2 workflows, par exemple le rapport hebdomadaire client avec pause pour validation humaine, et la surveillance quotidienne de la collecte.
-- [ ] Garde-fous : aucune écriture ni aucun envoi sans validation humaine, nombre maximal d'étapes par agent, traçabilité de chaque appel d'outil, suivi du coût en jetons.
-- [ ] Évaluation : 20 questions dont la réponse est connue (réponse juste, bons outils appelés, temps, coût), agent unique contre système à plusieurs agents.
-- [ ] Déploiement du serveur Mastra dans Coolify, accessible uniquement à la plateforme. Mastra Studio n'est jamais exposé publiquement.
+- [x] Au moins 5 outils, chacun avec un schéma d'entrée et de sortie typé et une description claire : requête SQL en lecture seule, prix en temps réel, géocodage d'une adresse, stations proches, lecture des prévisions, préparation d'une alerte (jamais exécutée sans validation humaine).
+- [ ] Au moins 3 agents, dont un superviseur qui confie chaque demande à l'agent le plus compétent (instructions, outils, mémoire). _Fait sauf la mémoire : stockage en écriture et durée de conservation à décider (OQ-10)._
+- [x] Au moins 2 workflows, par exemple le rapport hebdomadaire client avec pause pour validation humaine, et la surveillance quotidienne de la collecte.
+- [x] Garde-fous : aucune écriture ni aucun envoi sans validation humaine, nombre maximal d'étapes par agent, traçabilité de chaque appel d'outil, suivi du coût en jetons.
+- [ ] Évaluation : 20 questions dont la réponse est connue (réponse juste, bons outils appelés, temps, coût), agent unique contre système à plusieurs agents. _En cours : `pnpm evaluate`, 12 questions sur 20 passées deux fois ; les 8 autres attendent l'accès à la base._
+- [ ] Déploiement du serveur Mastra dans Coolify, accessible uniquement à la plateforme. Mastra Studio n'est jamais exposé publiquement. _Serveur et Dockerfile prêts (`apps/mastra`), à déployer._
 - [ ] Bonus : exposer les outils sous forme de serveur MCP.
 
 ### Livrable
 
-- [ ] 20 : grille d'évaluation des agents (20 questions), au format Excel.
+- [ ] 20 : grille d'évaluation des agents (20 questions), au format Excel. _Grille prête, en cours de remplissage._
 
 ## En commun : la plateforme (`apps/web`)
 

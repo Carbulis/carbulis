@@ -8,6 +8,11 @@ export interface ReadOnlyDb {
 /** Statement timeout applied to every agent query (milliseconds). */
 export const STATEMENT_TIMEOUT_MS = 5000;
 
+// TIMESTAMP (1114) and DATE (1082) columns hold Paris wall-clock values: keep them as
+// strings, converted with paris-time.ts, instead of letting pg read them in the server's zone.
+pg.types.setTypeParser(1114, (value) => value);
+pg.types.setTypeParser(1082, (value) => value);
+
 let pool: pg.Pool | undefined;
 
 /**
