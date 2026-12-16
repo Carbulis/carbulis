@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, CalendarClock, ChartLine, ClipboardCheck, FileText, LayoutDashboard, LogOut, MapPin, Menu, MessagesSquare, RefreshCw, Calculator, X, TriangleAlert } from 'lucide-react'
+import { Bell, CalendarClock, ChartLine, ClipboardCheck, FileText, LayoutDashboard, LogOut, MapPin, Menu, MessagesSquare, RefreshCw, Calculator, X, TriangleAlert, Database } from 'lucide-react'
 import { Ellipsis } from 'lucide-react'
 import { LogoMark } from '../components/ui/LogoMark'
 import { useAuth } from '../features/auth/AuthContext'
