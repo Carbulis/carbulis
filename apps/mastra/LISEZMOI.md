@@ -8,7 +8,10 @@ Partie IA de Carbulis, avec Mastra (TypeScript) : 6 **outils** et 3 **agents**. 
 pnpm install      # installer les dépendances
 pnpm test         # lancer les tests (aucune base ni réseau nécessaire)
 pnpm typecheck    # vérifier les types
+pnpm ask "Quel est le prix du gazole à la station 83000011 ?"   # poser une question au superviseur
 ```
+
+Pour `pnpm ask`, crée d'abord `apps/mastra/.env` avec la ligne `LLM_API_KEY=ta_clé` (fichier ignoré par Git, jamais commité).
 
 ## Les 6 outils (`src/tools`)
 
