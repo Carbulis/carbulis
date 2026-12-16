@@ -16,6 +16,8 @@ Python 3.12, FastAPI. Documentation interactive : `/docs`.
 
 Bornes : rayon 100 km au plus, 50 stations au plus, 90 jours d'historique au plus. Les prix signalés comme anomalies (`est_anomalie`) ne sont jamais renvoyés.
 
+Dates : la base stocke ses `TIMESTAMP` à l'heure de Paris sans fuseau (collecteur). L'API les renvoie avec leur décalage (`2025-10-08T00:00:00+02:00`, changement d'heure compris) et ouvre ses sessions en `Europe/Paris` (`current_date` de l'historique), quel que soit le fuseau du serveur ou du conteneur.
+
 ## Accès : clients pilotes seulement
 
 Chaque client reçoit sa propre clé, à envoyer dans l'en-tête `X-API-Key`. Sans clé valide : 401. L'environnement ne contient que l'**empreinte SHA-256** des clés, jamais les clés.

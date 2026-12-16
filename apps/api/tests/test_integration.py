@@ -76,6 +76,8 @@ def test_stations_proches_classees_par_prix_ruptures_a_part(client):
     assert body["stations"][0]["prix"] == 1.659                              # l'anomalie 9,999 est ignorée
     assert [s["station_id"] for s in body["ruptures_en_cours"]] == [3]
     assert all(s["distance_km"] <= 10 for s in body["stations"])
+    # heure de Paris avec son décalage (08:00 inséré sans fuseau), quel que soit le fuseau du serveur
+    assert body["stations"][0]["date_publication"][11:] in ("08:00:00+01:00", "08:00:00+02:00")
 
 
 def test_rayon_plus_large_inclut_marseille(client):
