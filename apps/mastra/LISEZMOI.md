@@ -1,6 +1,6 @@
 # apps/mastra : outils, agents et workflows IA
 
-Partie IA de Carbulis, avec Mastra (TypeScript) : 6 **outils** et 3 **agents**. Les workflows suivront.
+Partie IA de Carbulis, avec Mastra (TypeScript) : 6 **outils**, 3 **agents** et 2 **workflows**.
 
 ## Commandes
 
@@ -38,6 +38,17 @@ Appel depuis la plateforme : `askAgent(createSupervisorAgent(), question)` renvo
 
 Les tests jouent la vraie boucle Mastra avec un modèle simulé (`test/scripted-model.ts`) : aucun appel à Mistral, aucune clé nécessaire.
 
+## Les 2 workflows (`src/workflows`)
+
+| Workflow | Étapes | Résultat |
+|---|---|---|
+| `weekly-client-report` | 1. lit les prix médians de la semaine et de la semaine précédente dans le département, et la prévision ; 2. rédige le rapport avec ces seuls chiffres ; 3. **se met en pause** jusqu'à la décision d'un humain (valider, modifier ou refuser) | Rapport validé, modifié ou refusé, avec le nom du relecteur. **Jamais envoyé** par le workflow |
+| `collection-monitoring` | 1. lit le journal `collecte_api` des dernières 24 h et la date du prix le plus récent ; 2. classe la situation | Niveau `ok`, `attention` ou `critique`, avec les constats en français |
+
+Seuils de la surveillance (pour une collecte prévue toutes les 30 min) : **critique** si aucune collecte réussie depuis 3 intervalles ; **attention** si plus de 20 % d'échecs, moins de la moitié des collectes attendues, aucun prix inséré en 24 h, ou aucun prix publié depuis 6 h.
+
+Le rapport hebdomadaire ne contient que des chiffres du marché : les transactions des clients ne sont pas encore disponibles (OQ-1). La prévision n'y figure que si le modèle bat la référence naïve (INV-5).
+
 ## Garde-fous déjà en place
 
 - **INV-3, lecture seule** : connexion avec le compte `datacarbu_lecture`, chaque requête dans une transaction `READ ONLY` avec `statement_timeout` de 5 s ; en plus, `sql-guard.ts` refuse tout ce qui n'est pas un SELECT unique et limite le nombre de lignes.
@@ -65,3 +76,5 @@ Variables d'environnement, à définir dans Coolify (jamais dans le dépôt) :
 - **Limite de lignes du compte en lecture seule** : déjà appliquée côté outil (200 lignes) ; à doubler côté base si souhaité.
 - **Heure des prix du flux** : les dates de mise à jour arrivent avec `+00:00` alors qu'elles semblent être en heure de Paris ; l'âge d'un prix peut être décalé d'une heure. Sans effet sur le seuil de 48 h.
 - **Mémoire des agents** : pas encore ajoutée. Elle demande une base où écrire, alors que les agents n'ont qu'un compte en lecture seule, et la durée de conservation est une question ouverte du PRD (OQ-10, Karim). À trancher avant de l'activer.
+- **Stockage des workflows en pause** : pour l'instant en mémoire. Un rapport en attente de validation est perdu si le serveur redémarre. Un stockage durable demande un compte de base autorisé à écrire (par exemple un schéma `mastra` séparé), alors que les agents n'ont que la lecture seule (INV-3). À décider avec l'équipe.
+- **Planification** : le déclenchement chaque semaine (rapport) et chaque jour (surveillance) se fera par une tâche planifiée Coolify, une fois le serveur Mastra en place.
