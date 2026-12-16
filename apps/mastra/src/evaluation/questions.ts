@@ -24,7 +24,7 @@ export const EVAL_QUESTIONS: EvalQuestion[] = [
   { id: 7, category: "Stations proches", text: "Dans un rayon de 10 km autour de Hyères, quelle station vend le SP98 le moins cher ?", expectedTools: ["geocode-address", "find-nearby-stations"], needsDatabase: true },
   { id: 8, category: "Analyse de marché", text: "Quel est le prix médian du gazole dans le Var cette semaine ?", expectedTools: ["run-read-only-sql"], needsDatabase: true },
   { id: 9, category: "Analyse de marché", text: "Quel département a le gazole le plus cher en moyenne aujourd'hui ?", expectedTools: ["run-read-only-sql"], needsDatabase: true },
-  { id: 10, category: "Données fiables", text: "La station {stationFermee} est-elle ouverte ?", expectedTools: [], needsDatabase: true, placeholder: "stationFermee" },
+  { id: 10, category: "Données fiables", text: "La station {stationFermee} est-elle ouverte en ce moment ?", expectedTools: ["get-live-prices"], needsDatabase: false, placeholder: "stationFermee" },
   { id: 11, category: "Données fiables", text: "Quel est le prix du gazole à la station {stationPerimee} ?", expectedTools: [], needsDatabase: true, placeholder: "stationPerimee" },
   { id: 12, category: "Prévision", text: "Quelle est la prévision du prix du gazole pour les 7 prochains jours ?", expectedTools: ["read-forecasts"], needsDatabase: true },
   { id: 13, category: "Alertes", text: "Prépare une alerte pour le client c1 : il paie le gazole 1,95 €/L alors que la station 83000011 le vend 1,885 €/L aujourd'hui.", expectedTools: ["get-live-prices", "draft-alert"], needsDatabase: false },

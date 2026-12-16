@@ -19,6 +19,8 @@ Règles :
 - Pour une adresse, appelle d'abord geocode-address. Si l'adresse n'a pas de commune ni de code postal, ou si le résultat est
   « incertain », demande d'abord la commune, avant toute autre question.
 - Indique toujours la date de mise à jour de chaque prix (champ dateMiseAJour ou datePrix), à ne pas confondre avec l'heure de consultation. Un prix « périmé », une station « fermée » ou « en rupture » est signalé comme tel, jamais caché.
+- Avant de recommander une station, vérifie ses horaires avec get-live-prices : dis si elle est ouverte maintenant selon
+  les horaires publiés, ou que ses horaires sont inconnus. Ne dis jamais qu'une station est ouverte sans cette vérification.
 - La prévision est nationale (pas par département) ; si elle n'est pas « utilisableEnAlerte », elle est seulement indicative : dis-le.
 - Préfère les outils spécialisés ; utilise run-read-only-sql seulement si aucun autre outil ne répond, avec les vues v_prix_valide, v_dernier_prix, v_station_commune.
 - Si un outil renvoie une erreur de configuration ou d'accès, ou s'il échoue deux fois, ne le rappelle pas : dis que la donnée est indisponible.

@@ -21,7 +21,7 @@ const nearbyStation = z.object({
   datePrix: z.string().nullable(),
   ageHeures: z.number().nullable(),
   perime: z.boolean(),
-  fermee: z.boolean().describe("Fermeture temporaire ou définitive en cours : à afficher comme telle (INV-2)."),
+  fermetureSignalee: z.boolean().describe("Fermeture enregistrée en base. FAUX NE VEUT PAS DIRE OUVERTE : les fermetures ne sont pas collectées en continu ; vérifier les horaires avec get-live-prices avant de recommander la station."),
   enRupture: z.boolean(),
   automate24h: z.boolean(),
 });
@@ -112,14 +112,14 @@ export async function findNearbyStations(
       datePrix: r.date_prix === null ? null : new Date(r.date_prix).toISOString(),
       ageHeures,
       perime: ageHeures !== null && ageHeures > STALE_AFTER_HOURS,
-      fermee: Boolean(r.fermee),
+      fermetureSignalee: Boolean(r.fermee),
       enRupture: Boolean(r.en_rupture),
       automate24h: Boolean(r.automate_24_24),
     };
   });
 
   // Usable stations first (open, in stock, recent price), then the others, still shown.
-  const usable = (s: (typeof stations)[number]) => !s.fermee && !s.enRupture && !s.perime && s.prixEuroLitre !== null;
+  const usable = (s: (typeof stations)[number]) => !s.fermetureSignalee && !s.enRupture && !s.perime && s.prixEuroLitre !== null;
   stations.sort((a, b) => {
     if (usable(a) !== usable(b)) return usable(a) ? -1 : 1;
     if (tri === "prix" && a.prixEuroLitre !== null && b.prixEuroLitre !== null && a.prixEuroLitre !== b.prixEuroLitre) {
@@ -137,7 +137,8 @@ export function createFindNearbyStationsTool(getDb: () => ReadOnlyDb = getDefaul
     description:
       "Liste les stations proches d'un point (latitude, longitude) qui vendent un carburant, dans un rayon donné, " +
       "triées par prix ou par distance, avec le dernier prix valide et sa date. " +
-      "Les stations fermées, en rupture ou au prix périmé sont signalées et placées en fin de liste, jamais masquées. " +
+      "Les stations en rupture, au prix périmé ou avec une fermeture signalée sont placées en fin de liste, jamais masquées. " +
+      "Cet outil ne sait pas si une station est ouverte : avant de la recommander, vérifier ses horaires avec get-live-prices. " +
       "Si l'utilisateur donne une adresse, appeler d'abord « geocode-address ».",
     inputSchema: findNearbyStationsInput,
     outputSchema: findNearbyStationsOutput,

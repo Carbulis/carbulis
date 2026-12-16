@@ -21,9 +21,9 @@ Pour `pnpm ask`, crée d'abord `apps/mastra/.env` avec la ligne `LLM_API_KEY=ta_
 | Identifiant | Rôle | Source |
 |---|---|---|
 | `run-read-only-sql` | Requête SQL libre, une seule instruction SELECT, 200 lignes et 5 s au maximum | Base, compte `datacarbu_lecture` |
-| `get-live-prices` | Prix actuels d'une station, date de mise à jour, prix périmé, ruptures | Flux instantané v2 (data.economie.gouv.fr) |
+| `get-live-prices` | Prix actuels d'une station, date de mise à jour, prix périmé, ruptures, horaires du jour (ouverte ou fermée maintenant) | Flux instantané v2 (data.economie.gouv.fr) |
 | `geocode-address` | Adresse vers latitude et longitude, avec score de confiance | Géoplateforme (`data.geopf.fr/geocodage`) |
-| `find-nearby-stations` | Stations proches vendant un carburant, triées par prix ou distance | Base (`station`, `v_dernier_prix`, `fermeture`, `rupture`) |
+| `find-nearby-stations` | Stations proches vendant un carburant, triées par prix ou distance (ne sait pas si elles sont ouvertes) | Base (`station`, `v_dernier_prix`, `fermeture`, `rupture`) |
 | `read-forecasts` | Prévision nationale du prix moyen à 7 jours, avec intervalle à 80 %, tendance et confiance | Base (table `prevision`, migration 08, calculée par le collecteur) |
 | `draft-alert` | Brouillon d'alerte pour un client, jamais envoyé, en attente de validation humaine | Aucune (ne fait qu'un objet) |
 
@@ -71,9 +71,9 @@ Déploiement : `apps/mastra/Dockerfile`, application Coolify **sans domaine publ
 Les 20 questions de la grille Excel sont dans `src/evaluation/questions.ts`. `pnpm evaluate` les pose aux deux systèmes : le système à plusieurs agents (superviseur) et un **agent unique** doté des 6 outils (`src/agents/single-agent.ts`, utilisé seulement pour cette comparaison).
 
 ```
-pnpm evaluate --sans-base                    # les 11 questions sans base, deux systèmes
+pnpm evaluate --sans-base --station-fermee=ID   # les 12 questions sans base, deux systèmes
 pnpm evaluate --only=1,4,13 --systeme=multi  # quelques questions, un seul système
-pnpm evaluate --station-fermee=ID --station-perimee=ID   # active les questions 10 et 11
+pnpm evaluate --station-fermee=ID --station-perimee=ID   # active les questions 10 et 11 (10 : station dont les horaires publiés indiquent « fermé » aujourd'hui)
 pnpm evaluate --pause=5                      # pause entre deux appels (offre gratuite Mistral limitée)
 ```
 
@@ -84,6 +84,7 @@ Résultat : `evaluation/resultats-<date>.csv` (séparateur « ; », virgule déc
 - **INV-3, lecture seule** : connexion avec le compte `datacarbu_lecture`, chaque requête dans une transaction `READ ONLY` avec `statement_timeout` de 5 s ; en plus, `sql-guard.ts` refuse tout ce qui n'est pas un SELECT unique et limite le nombre de lignes.
 - **INV-4, validation humaine** : `draft-alert` n'envoie ni n'écrit rien ; le brouillon porte le statut `en_attente_validation`.
 - **INV-5, prévision honnête** : la table `prevision` ne stocke pas la comparaison avec la référence naïve. Règle provisoire : `read-forecasts` ne renvoie `utilisableEnAlerte: true` que si la confiance est « élevée ».
+- **INV-2, stations fermées** : les fermetures temporaires ou définitives ne sont collectées ni par le flux en direct ni par le collecteur. `get-live-prices` lit seulement les horaires publiés (jour fermé, créneaux) ; l'agent doit vérifier les horaires avant de recommander une station et dire quand ils sont inconnus. `find-nearby-stations` renvoie `fermetureSignalee`, dont la valeur « faux » ne garantit pas que la station est ouverte.
 - **INV-2, données à jour** : un prix de plus de 48 h est marqué `perime` ; une station fermée ou en rupture est signalée et placée en fin de liste, jamais masquée.
 
 - **Nombre d'étapes** : 6 pour le superviseur, 8 pour chaque agent spécialisé (`maxSteps`).
@@ -104,7 +105,8 @@ Variables d'environnement, à définir dans Coolify (jamais dans le dépôt) :
 
 ## Points à valider avec Manelle
 
-- **INV-5** : stocker dans `prevision` l'erreur du modèle et celle de la référence naïve (OKR-3) permettrait de remplacer la règle provisoire « confiance élevée ».
+- **INV-5, limite connue** (validée avec Manelle le 16/12/2026) : la confiance de la prévision dépend seulement du nombre de jours utilisés et de la largeur de l'intervalle, pas d'une comparaison avec la référence naïve. La règle « confiance élevée » est prudente mais provisoire : INV-5 ne sera vraiment tenu qu'avec un test rétrospectif contre la référence naïve (OKR-3).
+- **Collecte** : toutes les 30 minutes (confirmé par Manelle), d'où le réglage par défaut de `collection-monitoring`.
 - **Limite de lignes du compte en lecture seule** : déjà appliquée côté outil (200 lignes) ; à doubler côté base si souhaité.
 - **Heure des prix du flux** : les dates de mise à jour arrivent avec `+00:00` alors qu'elles semblent être en heure de Paris ; l'âge d'un prix peut être décalé d'une heure. Sans effet sur le seuil de 48 h.
 - **Mémoire des agents** : pas encore ajoutée. Elle demande une base où écrire, alors que les agents n'ont qu'un compte en lecture seule, et la durée de conservation est une question ouverte du PRD (OQ-10, Karim). À trancher avant de l'activer.

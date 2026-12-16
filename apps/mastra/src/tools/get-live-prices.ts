@@ -1,6 +1,7 @@
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
 import { ageInHours, type FetchLike, FUELS, getJson, STALE_AFTER_HOURS } from "../lib/http.js";
+import { openingStatus } from "../lib/opening-hours.js";
 
 /** Public feed "Prix des carburants en France – Flux instantané – v2" (Licence Ouverte, Etalab). */
 export const LIVE_PRICES_URL =
@@ -26,6 +27,14 @@ export const getLivePricesOutput = z.object({
   ville: z.string().nullable(),
   codePostal: z.string().nullable(),
   prix: z.array(livePrice),
+  horaires: z.object({
+    horairesConnus: z.boolean(),
+    fermeeAujourdhui: z.boolean().nullable(),
+    ouverteMaintenant: z.boolean().nullable().describe("Selon les horaires publiés ; null si inconnu. Ne couvre pas les fermetures pour travaux."),
+    creneauxAujourdhui: z.array(z.string()),
+    automatePaiement24h: z.boolean().describe("Automate de paiement 24 h/24 déclaré : ne veut pas dire station ouverte en continu."),
+    remarque: z.string(),
+  }).nullable(),
   source: z.string(),
   consulteLe: z.string(),
 });
@@ -67,7 +76,7 @@ export async function getLivePrices(
   const record = body.results?.[0];
   const base = { stationId, source: "data.economie.gouv.fr (flux instantané v2)", consulteLe: now.toISOString() };
   if (!record) {
-    return { ...base, found: false, adresse: null, ville: null, codePostal: null, prix: [] };
+    return { ...base, found: false, adresse: null, ville: null, codePostal: null, prix: [], horaires: null };
   }
   const unavailable = asList(record.carburants_indisponibles).map((f) => f.toLowerCase());
   const prix = FUELS.map((carburant) => {
@@ -91,6 +100,7 @@ export async function getLivePrices(
     ville: asString(record.ville),
     codePostal: asString(record.cp),
     prix,
+    horaires: openingStatus(record.horaires, record.horaires_automate_24_24, now),
   };
 }
 
@@ -99,7 +109,8 @@ export function createGetLivePricesTool(fetchFn: FetchLike = fetch) {
     id: "get-live-prices",
     description:
       "Donne les prix actuels d'une station à partir du flux public officiel (mis à jour toutes les 10 minutes), " +
-      "avec la date de mise à jour de chaque carburant, l'indicateur « périmé » et les ruptures. " +
+      "avec la date de mise à jour de chaque carburant, l'indicateur « périmé », les ruptures et les horaires du jour " +
+      "(ouverte ou fermée maintenant selon les horaires publiés). " +
       "À utiliser quand l'utilisateur demande le prix maintenant dans une station précise.",
     inputSchema: getLivePricesInput,
     outputSchema: getLivePricesOutput,

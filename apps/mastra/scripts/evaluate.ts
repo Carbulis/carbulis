@@ -7,6 +7,7 @@
  *   pnpm evaluate --only=1,4,13            # some questions
  *   pnpm evaluate --systeme=multi          # multi | unique | les-deux
  *   pnpm evaluate --station-fermee=12345 --station-perimee=67890
+ *     (station fermée : une station dont les horaires publiés indiquent « fermé » aujourd'hui, prise dans le flux en direct)
  *   pnpm evaluate --pause=5                # seconds between calls (free Mistral plan is rate limited)
  */
 import { mkdirSync, writeFileSync } from "node:fs";

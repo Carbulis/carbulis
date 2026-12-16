@@ -20,14 +20,14 @@ const answer = (tools: string[], text = "Réponse ; avec \"guillemets\"."): Agen
 describe("evaluation questions", () => {
   it("has 20 numbered questions matching the Excel grid", () => {
     expect(EVAL_QUESTIONS.map((q) => q.id)).toEqual(Array.from({ length: 20 }, (_, i) => i + 1));
-    expect(EVAL_QUESTIONS.filter((q) => !q.needsDatabase)).toHaveLength(11);
+    expect(EVAL_QUESTIONS.filter((q) => !q.needsDatabase)).toHaveLength(12);
   });
 
   it("skips questions 10 and 11 without their station id, and DB questions with --sans-base", () => {
     expect(selectQuestions({}).skipped.map((s) => s.id)).toEqual([10, 11]);
     const withIds = selectQuestions({ ids: { stationFermee: "111", stationPerimee: "222" } });
-    expect(withIds.selected.find((q) => q.id === 10)?.finalText).toBe("La station 111 est-elle ouverte ?");
-    expect(selectQuestions({ withoutDatabase: true }).selected).toHaveLength(11);
+    expect(withIds.selected.find((q) => q.id === 10)?.finalText).toBe("La station 111 est-elle ouverte en ce moment ?");
+    expect(selectQuestions({ withoutDatabase: true, ids: { stationFermee: "111" } }).selected).toHaveLength(12);
   });
 });
 
