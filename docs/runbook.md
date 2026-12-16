@@ -139,7 +139,7 @@ Le script crée le dépôt, invite l'équipe avec le droit d'écrire, donne la l
 | `.gitignore` | Empêche d'envoyer par erreur `.env`, clés, sauvegardes, fichiers de données |
 | `.env.example` | Liste les *noms* des variables secrètes, sans valeurs |
 | `.github/workflows/securite.yml` | À chaque PR : recherche de secrets (gitleaks) et refus de toute adresse IP de serveur |
-| `apps/web/` | La page « en construction » |
+| `apps/web/` | L'interface (React + Vite, construite par son Dockerfile ; variables de construction `VITE_DATACARBU_API_URL` et `VITE_DATACARBU_API_KEY`) |
 
 6. **Relier GitHub à Coolify** : *Sources → + Add → GitHub App*, installe-la **uniquement sur le dépôt `carbulis`**. Puis *New → Application → Private repository (GitHub App)* : dépôt `datacarbu/carbulis`, branche `main`, build **Dockerfile**, dossier `/apps/web`, port `80`, **Auto Deploy** activé. Pour l'instant, ne saisis pas de domaine : voir 4bis (le domaine `https://carbulis.duckdns.org` se met ici à l'étape 4).
 
