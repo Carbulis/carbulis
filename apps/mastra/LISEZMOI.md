@@ -9,6 +9,7 @@ pnpm install      # installer les dépendances
 pnpm test         # lancer les tests (aucune base ni réseau nécessaire)
 pnpm typecheck    # vérifier les types
 pnpm ask "Quel est le prix du gazole à la station 83000011 ?"   # poser une question au superviseur
+pnpm evaluate --sans-base   # lancer les questions d'évaluation (voir plus bas)
 pnpm dev          # lancer le serveur en local (port 4111)
 pnpm build        # compiler dans dist/
 ```
@@ -64,6 +65,19 @@ Service **interne** : seule l'API Carbulis l'appelle, jamais le navigateur ni In
 | `POST /workflows/collection-monitoring` | Surveillance de la collecte | Tâche planifiée quotidienne |
 
 Déploiement : `apps/mastra/Dockerfile`, application Coolify **sans domaine public**, port 4111.
+
+## Évaluation (livrable 20)
+
+Les 20 questions de la grille Excel sont dans `src/evaluation/questions.ts`. `pnpm evaluate` les pose aux deux systèmes : le système à plusieurs agents (superviseur) et un **agent unique** doté des 6 outils (`src/agents/single-agent.ts`, utilisé seulement pour cette comparaison).
+
+```
+pnpm evaluate --sans-base                    # les 11 questions sans base, deux systèmes
+pnpm evaluate --only=1,4,13 --systeme=multi  # quelques questions, un seul système
+pnpm evaluate --station-fermee=ID --station-perimee=ID   # active les questions 10 et 11
+pnpm evaluate --pause=5                      # pause entre deux appels (offre gratuite Mistral limitée)
+```
+
+Résultat : `evaluation/resultats-<date>.csv` (séparateur « ; », virgule décimale, colonnes dans l'ordre de la feuille Résultats) et un `.json` complet. Le dossier `evaluation/` n'est pas versionné. La colonne « Bons outils » est un **contrôle automatique** (outils attendus présents, aucun outil interdit) ; la colonne « Réponse juste » reste à juger par un humain, avec la réponse de référence.
 
 ## Garde-fous déjà en place
 
