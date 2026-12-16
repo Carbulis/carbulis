@@ -7,6 +7,7 @@ import AppShell from './layouts/AppShell'
 import Login from './pages/Login'
 
 const DriverPage = lazy(() => import('./features/driver/DriverPage'))
+const DriverForecast = lazy(() => import('./features/driver/DriverForecast'))
 const Dashboard = lazy(() => import('./features/fleet/Dashboard'))
 const History = lazy(() => import('./features/fleet/History'))
 const Forecast = lazy(() => import('./features/fleet/Forecast'))
@@ -33,6 +34,7 @@ export default function App() {
         <Route path="/connexion" element={user ? <Navigate to={ROLE_HOME[user.role]} replace /> : <Login />} />
         <Route element={<Guard><AppShell /></Guard>}>
           <Route path="/conducteur" element={<DriverPage />} />
+          <Route path="/conducteur/previsions" element={<DriverForecast />} />
           <Route path="/carte" element={<DriverPage />} />
           <Route path="/flotte" element={<Dashboard />} />
           <Route path="/flotte/historique" element={<History />} />
