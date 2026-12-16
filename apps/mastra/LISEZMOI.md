@@ -35,7 +35,7 @@ Chaque outil a un schéma d'entrée et de sortie typé (zod) et une description 
 |---|---|---|
 | `supervisor` | Point d'entrée de l'espace de discussion. Ne calcule rien : confie la demande au bon agent, puis rédige la réponse finale | Aucun outil de données ; délègue à `price-analyst` et `alert-writer` |
 | `price-analyst` | Prix, stations les moins chères, médiane locale, prévision | `geocode-address`, `find-nearby-stations`, `get-live-prices`, `read-forecasts`, `run-read-only-sql` |
-| `alert-writer` | Analyse un client et prépare un brouillon d'alerte | `run-read-only-sql`, `read-forecasts`, `draft-alert` |
+| `alert-writer` | Analyse un client et prépare un brouillon d'alerte | `get-live-prices`, `run-read-only-sql`, `read-forecasts`, `draft-alert` |
 
 Appel depuis la plateforme : `askAgent(createSupervisorAgent(), question)` renvoie la réponse, la liste des appels d'outils (outil, entrée, durée, statut, aperçu du résultat), les jetons utilisés et le coût en euros.
 
@@ -90,7 +90,7 @@ Résultat : `evaluation/resultats-<date>.csv` (séparateur « ; », virgule déc
 - **Budget d'outils** : 15 appels au maximum par question, tous agents confondus ; au-delà, l'appel est bloqué et l'agent doit répondre avec ce qu'il a.
 - **Pas de relance inutile** : un outil en erreur de configuration (base non configurée, accès refusé) est bloqué dès le 1er échec ; une autre erreur, après 2 échecs. L'agent doit alors dire que la donnée manque.
 - **Traçabilité** : chaque appel d'outil, y compris ceux des sous-agents, est enregistré pour la question en cours.
-- **Coût** : jetons d'entrée et de sortie, convertis en euros avec un tarif configurable.
+- **Coût** : jetons d'entrée et de sortie de **tous** les appels au modèle (superviseur et agents spécialisés), convertis en euros avec un tarif configurable.
 
 ## Configuration
 

@@ -29,9 +29,12 @@ export async function askAgent(
 
   const result = await agent.generate(question, { requestContext });
 
-  const usage = ((result as { totalUsage?: TokenUsage }).totalUsage ?? (result as { usage?: TokenUsage }).usage ?? {}) as TokenUsage;
-  const inputTokens = usage.inputTokens ?? 0;
-  const outputTokens = usage.outputTokens ?? 0;
+  // Tokens of all agent runs (supervisor + sub-agents) collected by the tracer;
+  // fallback on the top-level result if no run reported its usage.
+  const fallback = ((result as { totalUsage?: TokenUsage }).totalUsage ?? (result as { usage?: TokenUsage }).usage ?? {}) as TokenUsage;
+  const counted = tracer.usage.modelRuns > 0;
+  const inputTokens = counted ? tracer.usage.inputTokens : (fallback.inputTokens ?? 0);
+  const outputTokens = counted ? tracer.usage.outputTokens : (fallback.outputTokens ?? 0);
   return {
     text: result.text,
     toolCalls: tracer.calls,

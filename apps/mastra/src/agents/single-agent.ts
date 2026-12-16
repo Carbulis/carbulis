@@ -1,6 +1,6 @@
 import { Agent, type ToolsInput } from "@mastra/core/agent";
 import type { MastraModelConfig } from "@mastra/core/llm";
-import { MAX_STEPS, tracingHooks } from "../lib/guardrails.js";
+import { agentDefaults, MAX_STEPS, tracingHooks } from "../lib/guardrails.js";
 import { defaultModel } from "../lib/model.js";
 import { carbulisTools } from "../tools/index.js";
 import { ALERT_WRITER_INSTRUCTIONS } from "./alert-writer.js";
@@ -32,6 +32,6 @@ export function createSingleAgent(model: MastraModelConfig = defaultModel(), too
     tools,
     hooks: tracingHooks,
     // Same total budget as supervisor + one specialist.
-    defaultOptions: { maxSteps: MAX_STEPS.supervisor + MAX_STEPS.specialist },
+    defaultOptions: agentDefaults(MAX_STEPS.supervisor + MAX_STEPS.specialist),
   });
 }

@@ -1,8 +1,8 @@
 import { Agent, type ToolsInput } from "@mastra/core/agent";
 import type { MastraModelConfig } from "@mastra/core/llm";
-import { MAX_STEPS, tracingHooks } from "../lib/guardrails.js";
+import { agentDefaults, MAX_STEPS, tracingHooks } from "../lib/guardrails.js";
 import { defaultModel } from "../lib/model.js";
-import { draftAlertTool, readForecastsTool, runReadOnlySqlTool } from "../tools/index.js";
+import { draftAlertTool, getLivePricesTool, readForecastsTool, runReadOnlySqlTool } from "../tools/index.js";
 
 export const ALERT_WRITER_INSTRUCTIONS = `
 Tu es le rédacteur d'alertes de Carbulis. Tu analyses la situation d'un client (dérive des dépenses,
@@ -11,14 +11,18 @@ station plus avantageuse, prix périmés) et tu prépares, si c'est justifié, l
 Règles :
 - Tu n'envoies jamais rien. Tu utilises draft-alert, qui crée un brouillon « en attente de validation » :
   un chargé de clientèle doit le valider avant tout envoi (INV-4). Dis-le clairement dans ta réponse.
-- Une alerte s'appuie sur des chiffres obtenus avec tes outils, cités dans « justification » avec leurs dates.
+- Une alerte s'appuie sur des chiffres vérifiés, cités dans « justification » avec leur date et leur vraie source :
+  un prix de station se vérifie avec get-live-prices (date de mise à jour du flux, pas l'heure de consultation) ;
+  un chiffre donné par l'utilisateur est cité comme « indiqué par l'utilisateur », jamais comme venant de la base.
   Sans chiffre fiable, tu ne prépares pas d'alerte et tu expliques pourquoi.
 - Une prévision qui n'est pas « utilisableEnAlerte » ne justifie jamais une alerte (INV-5).
 - Si un outil renvoie une erreur de configuration ou d'accès, ou s'il échoue deux fois, ne le rappelle pas : dis que la donnée est indisponible.
+- N'écris jamais de champ à compléter entre crochets ([commune], [date]…) : si une information manque, ne la mentionne pas.
 - Une seule alerte par demande. Texte court, en français simple, sans promesse d'économie garantie.
 `.trim();
 
 export function createAlertWriterAgent(model: MastraModelConfig = defaultModel(), tools: ToolsInput = {
+  "get-live-prices": getLivePricesTool,
   "run-read-only-sql": runReadOnlySqlTool,
   "read-forecasts": readForecastsTool,
   "draft-alert": draftAlertTool,
@@ -33,6 +37,6 @@ export function createAlertWriterAgent(model: MastraModelConfig = defaultModel()
     model,
     tools,
     hooks: tracingHooks,
-    defaultOptions: { maxSteps: MAX_STEPS.specialist },
+    defaultOptions: agentDefaults(MAX_STEPS.specialist),
   });
 }

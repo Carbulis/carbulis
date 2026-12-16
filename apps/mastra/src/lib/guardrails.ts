@@ -87,6 +87,15 @@ export class ToolCallTracer {
     };
   }
 
+  /** Tokens of every model call of the question, sub-agents included (filled by agentDefaults). */
+  readonly usage = { inputTokens: 0, outputTokens: 0, modelRuns: 0 };
+
+  addUsage(u: TokenUsage | undefined) {
+    this.usage.inputTokens += u?.inputTokens ?? 0;
+    this.usage.outputTokens += u?.outputTokens ?? 0;
+    this.usage.modelRuns += 1;
+  }
+
   get blocked(): boolean {
     return this.calls.some((c) => c.status === "blocked");
   }
@@ -110,6 +119,23 @@ export const tracingHooks: ToolHooks = {
   beforeToolCall: (ctx) => tracerFrom(ctx.context)?.hooks.beforeToolCall?.(ctx),
   afterToolCall: (ctx) => tracerFrom(ctx.context)?.hooks.afterToolCall?.(ctx),
 };
+
+/**
+ * Default options of every agent, resolved per call: the step limit, and an onFinish
+ * that adds the tokens of THIS agent run to the tracer of the question. Without it,
+ * the tokens of sub-agents called by the supervisor would not be counted.
+ */
+export function agentDefaults(maxSteps: number) {
+  return ({ requestContext }: { requestContext?: { get(key: string): unknown } }) => {
+    const tracer = requestContext?.get(TRACER_KEY);
+    return {
+      maxSteps,
+      onFinish: (result: { totalUsage?: TokenUsage; usage?: TokenUsage }) => {
+        if (tracer instanceof ToolCallTracer) tracer.addUsage(result.totalUsage ?? result.usage);
+      },
+    };
+  };
+}
 
 export interface TokenUsage {
   inputTokens?: number;
