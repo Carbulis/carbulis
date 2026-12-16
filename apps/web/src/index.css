@@ -1,0 +1,60 @@
+@import "tailwindcss";
+@import "leaflet/dist/leaflet.css";
+
+/* Charte Carbulis — thème sombre : noir légèrement vert, blanc cassé, UN vert « action ».
+   Contrastes mesurés sur #0B0F0D : texte 17,9:1 · secondaire 9,1:1 · vert 11,2:1 · ambre 10,9:1 · corail 7,6:1 */
+@theme {
+  --font-sans: "Nunito Variable", ui-sans-serif, system-ui, sans-serif;
+  --text-xs: 0.875rem;
+  --text-xs--line-height: 1.25rem;
+  --text-sm: 1rem;               /* 16 px minimum pour tout texte courant */
+  --text-sm--line-height: 1.5rem;
+  --color-paper: #0b0f0d;        /* Noir fond */
+  --color-surface: #141a17;      /* Surface : écrans et panneaux */
+  --color-card: #1d2521;         /* Carte : niveau 2 */
+  --color-line: #3a4742;         /* Filets décoratifs (ne portent aucune information) */
+  --color-edge: #7f8f87;         /* Bordures de champs et boutons (information interactive) */
+  --color-ink: #f4f7f5;          /* Blanc cassé : texte principal et prix */
+  --color-muted: #a9b5af;        /* Gris texte */
+  --color-brand: #35e08a;        /* Vert action : actions et état sélectionné uniquement */
+  --color-brand-700: #5cecaa;
+  --color-on-brand: #0b0f0d;     /* Texte noir sur bouton vert : 11,2:1 */
+  --color-petrol: #141a17;
+  --color-warn: #f5b83d;         /* Ambre : prix ancien, donnée à vérifier */
+  --color-warn-bg: rgb(245 184 61 / 0.14);
+  --color-danger: #ff7a6b;       /* Corail : indisponible */
+  --color-danger-bg: rgb(255 122 107 / 0.14);
+  --color-gain: #35e08a;
+  --color-gain-bg: rgb(53 224 138 / 0.13);
+  --color-info-bg: #1d2521;
+}
+
+html { color-scheme: dark; }
+body { background: var(--color-paper); color: var(--color-ink); font-family: var(--font-sans); -webkit-font-smoothing: antialiased; font-size: 16px; }
+:focus-visible { outline: 3px solid #35e08a; outline-offset: 2px; border-radius: 6px; }
+.num { font-variant-numeric: tabular-nums; }
+input, select, textarea { border-color: var(--color-edge) !important; color: var(--color-ink); }
+input::placeholder { color: var(--color-muted); }
+select option { background: #1d2521; color: #f4f7f5; }
+details > summary { color: var(--color-brand); }
+.sr-only-focusable:not(:focus) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* Carte sombre et peu contrastée : ce sont les prix qui ressortent, pas les rues */
+.leaflet-container { font-family: var(--font-sans); background: #0f1512; }
+.leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(0.62) contrast(0.85) saturate(0.35); }
+.leaflet-control-zoom a { background: #1d2521; color: #f4f7f5; border-color: #3a4742; }
+.leaflet-control-attribution { background: rgb(11 15 13 / .8) !important; color: #a9b5af !important; }
+.leaflet-control-attribution a { color: #35e08a !important; }
+
+/* Pastille de prix : cerclée de gris ; station choisie = vert plein, texte noir */
+.price-pin { display: flex; align-items: center; justify-content: center; border-radius: 999px; padding: 3px 9px; font-weight: 800; font-size: 14px; line-height: 1.2; border: 2px solid #7f8f87; white-space: nowrap; background: #1d2521; color: #f4f7f5; }
+.price-pin.best { border-color: #35e08a; color: #35e08a; font-size: 16px; z-index: 1000 !important; }
+.price-pin.sel { background: #35e08a; color: #0b0f0d; border-color: #35e08a; }
+.price-pin.stale { border-color: #f5b83d; color: #f5b83d; }
+
+@media print {
+  aside, header, nav, .no-print { display: none !important; }
+  * { background: #fff !important; color: #000 !important; border-color: #999 !important; }
+  main { padding: 0 !important; }
+}

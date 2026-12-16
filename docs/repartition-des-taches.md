@@ -60,7 +60,7 @@ Manelle :
 - [ ] Station la moins chère dans un rayon donné, avec ruptures et horaires.
 - [ ] Historique des prix et prévision à 7 jours.
 - [ ] Simulateur d'économies pour une flotte de N véhicules.
-- [ ] Reprise du prototype de `carbulis.github.io` et branchement sur l'API.
+- [x] Reprise du prototype de `carbulis.github.io` dans `apps/web` (PR de reprise ; branchement sur l'API par les variables de construction, à renseigner dans Coolify).
 
 Flora :
 
