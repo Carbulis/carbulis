@@ -1,6 +1,6 @@
 # apps/mastra : outils, agents et workflows IA
 
-Partie IA de Carbulis, avec Mastra (TypeScript) : 6 **outils**, 3 **agents** et 2 **workflows**.
+Partie IA de Carbulis, avec Mastra (TypeScript) : 6 **outils**, 3 **agents**, 2 **workflows** et un **serveur HTTP interne**.
 
 ## Commandes
 
@@ -9,6 +9,9 @@ pnpm install      # installer les dépendances
 pnpm test         # lancer les tests (aucune base ni réseau nécessaire)
 pnpm typecheck    # vérifier les types
 pnpm ask "Quel est le prix du gazole à la station 83000011 ?"   # poser une question au superviseur
+pnpm evaluate --sans-base   # lancer les questions d'évaluation (voir plus bas)
+pnpm dev          # lancer le serveur en local (port 4111)
+pnpm build        # compiler dans dist/
 ```
 
 Pour `pnpm ask`, crée d'abord `apps/mastra/.env` avec la ligne `LLM_API_KEY=ta_clé` (fichier ignoré par Git, jamais commité).
@@ -49,6 +52,33 @@ Seuils de la surveillance (pour une collecte prévue toutes les 30 min) : **crit
 
 Le rapport hebdomadaire ne contient que des chiffres du marché : les transactions des clients ne sont pas encore disponibles (OQ-1). La prévision n'y figure que si le modèle bat la référence naïve (INV-5).
 
+## Le serveur (`src/server`)
+
+Service **interne** : seule l'API Carbulis l'appelle, jamais le navigateur ni Internet. Toutes les routes sauf `/health` exigent l'en-tête `Authorization: Bearer <MASTRA_INTERNAL_TOKEN>`. Mastra Studio n'est pas inclus.
+
+| Route | Rôle | Pour quel écran |
+|---|---|---|
+| `GET /health` | Vérifier que le serveur tourne | Coolify |
+| `POST /agent/ask` `{ question }` | Réponse du superviseur, avec appels d'outils, jetons et coût | Espace de discussion |
+| `POST /workflows/weekly-client-report` `{ clientId, codeDepartement, carburant, semaineDu }` | Lance le rapport ; renvoie le brouillon `en_attente_validation` et son `runId` | Écran de validation |
+| `POST /workflows/weekly-client-report/:runId/review` `{ decision, relecteur, texteModifie?, note? }` | Applique la décision : `valider`, `modifier` ou `refuser` | Écran de validation |
+| `POST /workflows/collection-monitoring` | Surveillance de la collecte | Tâche planifiée quotidienne |
+
+Déploiement : `apps/mastra/Dockerfile`, application Coolify **sans domaine public**, port 4111.
+
+## Évaluation (livrable 20)
+
+Les 20 questions de la grille Excel sont dans `src/evaluation/questions.ts`. `pnpm evaluate` les pose aux deux systèmes : le système à plusieurs agents (superviseur) et un **agent unique** doté des 6 outils (`src/agents/single-agent.ts`, utilisé seulement pour cette comparaison).
+
+```
+pnpm evaluate --sans-base                    # les 11 questions sans base, deux systèmes
+pnpm evaluate --only=1,4,13 --systeme=multi  # quelques questions, un seul système
+pnpm evaluate --station-fermee=ID --station-perimee=ID   # active les questions 10 et 11
+pnpm evaluate --pause=5                      # pause entre deux appels (offre gratuite Mistral limitée)
+```
+
+Résultat : `evaluation/resultats-<date>.csv` (séparateur « ; », virgule décimale, colonnes dans l'ordre de la feuille Résultats) et un `.json` complet. Le dossier `evaluation/` n'est pas versionné. La colonne « Bons outils » est un **contrôle automatique** (outils attendus présents, aucun outil interdit) ; la colonne « Réponse juste » reste à juger par un humain, avec la réponse de référence.
+
 ## Garde-fous déjà en place
 
 - **INV-3, lecture seule** : connexion avec le compte `datacarbu_lecture`, chaque requête dans une transaction `READ ONLY` avec `statement_timeout` de 5 s ; en plus, `sql-guard.ts` refuse tout ce qui n'est pas un SELECT unique et limite le nombre de lignes.
@@ -67,6 +97,7 @@ Le rapport hebdomadaire ne contient que des chiffres du marché : les transactio
 Variables d'environnement, à définir dans Coolify (jamais dans le dépôt) :
 
 - `MASTRA_DATABASE_URL_LECTURE` : chaîne de connexion du compte `datacarbu_lecture`.
+- `MASTRA_INTERNAL_TOKEN` : jeton partagé avec l'API Carbulis, 32 caractères minimum (par exemple `openssl rand -base64 32`). Sans lui, le serveur refuse de démarrer.
 - `LLM_API_KEY` : clé de l'API Mistral (déjà listée dans `.env.example`).
 - `MASTRA_MODEL_ID` (facultatif) : modèle utilisé, par défaut `mistral/mistral-small-latest`.
 - `MASTRA_PRICE_INPUT_EUR_PER_MTOK`, `MASTRA_PRICE_OUTPUT_EUR_PER_MTOK` (facultatif) : tarif par million de jetons. Les valeurs par défaut (0,10 € et 0,30 €) sont **à confirmer** sur la page de tarifs de Mistral.
