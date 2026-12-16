@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
-import { Bell, CalendarClock, ChartLine, ClipboardCheck, FileText, Fuel, LayoutDashboard, LogOut, MapPin, Menu, MessagesSquare, RefreshCw, Calculator, X, TriangleAlert, Database } from 'lucide-react'
+import { Bell, CalendarClock, ChartLine, ClipboardCheck, FileText, LayoutDashboard, LogOut, MapPin, Menu, MessagesSquare, RefreshCw, Calculator, X, TriangleAlert, Database } from 'lucide-react'
+import { LogoMark } from '../components/ui/LogoMark'
 import { useAuth } from '../features/auth/AuthContext'
 import { ROLE_LABEL, type Role } from '../types/app'
 import { useStations } from '../hooks/useStations'
@@ -30,7 +31,7 @@ const NAV: Record<Role, Item[]> = {
 export function Logo() {
   return (
     <div className="flex items-center gap-2">
-      <Fuel className="size-8 text-brand" strokeWidth={2} aria-hidden />
+      <LogoMark className="size-9" />
       <span className="text-xl font-extrabold uppercase tracking-wide text-ink">Carbulis</span>
     </div>
   )

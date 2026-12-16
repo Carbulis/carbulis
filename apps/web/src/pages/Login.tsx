@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Check, Fuel, LogIn, ShieldAlert, Smartphone, Gauge, Headset } from 'lucide-react'
+import { Check, LogIn, ShieldAlert, Smartphone, Gauge, Headset } from 'lucide-react'
 import { useAuth } from '../features/auth/AuthContext'
 import { DEMO_ACCOUNTS } from '../services/auth/authService'
 import { ROLE_HOME, ROLE_LABEL } from '../types/app'
 import { Button, Field, Input, Notice } from '../components/ui/ui'
+import { LogoMark } from '../components/ui/LogoMark'
 
 const CREDITS = 'Données : data.economie.gouv.fr — Prix des carburants en France (licence ouverte). Fond de carte © OpenStreetMap.'
 
@@ -32,7 +33,7 @@ export default function Login() {
     <div className="grid min-h-dvh lg:grid-cols-[1fr_30rem]">
       <section data-dark className="flex flex-col justify-between border-r border-line bg-paper px-6 pb-2 pt-6 lg:p-12">
         <div className="flex items-center justify-between gap-3">
-          <div className="flex items-center gap-2"><Fuel className="size-8 text-brand" aria-hidden /><span className="text-xl font-extrabold uppercase tracking-wide">Carbulis</span></div>
+          <div className="flex items-center gap-2"><LogoMark className="size-9" /><span className="text-xl font-extrabold uppercase tracking-wide">Carbulis</span></div>
         </div>
         <div className="my-6 max-w-xl lg:my-10">
           <p className="text-base font-extrabold uppercase tracking-widest text-brand">Pour les gestionnaires de flottes</p>
