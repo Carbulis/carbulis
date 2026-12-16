@@ -1,6 +1,6 @@
 import { Agent } from "@mastra/core/agent";
 import type { MastraModelConfig } from "@mastra/core/llm";
-import { MAX_STEPS, tracingHooks } from "../lib/guardrails.js";
+import { agentDefaults, MAX_STEPS, tracingHooks } from "../lib/guardrails.js";
 import { defaultModel } from "../lib/model.js";
 import { createAlertWriterAgent } from "./alert-writer.js";
 import { createPriceAnalystAgent } from "./price-analyst.js";
@@ -13,9 +13,15 @@ Tu ne fais aucun calcul toi-même : tu confies chaque demande à l'agent le plus
 - Questions sur les prix, les stations, la médiane locale, la prévision, ou sur une adresse, une commune ou un lieu
   (le localiser, trouver ce qu'il y a autour) → agent « price-analyst ».
 - Demande d'alerte, de recommandation ou de message pour un client → agent « alert-writer ».
-- Si la demande mélange les deux, interroge d'abord price-analyst, puis alert-writer avec ses chiffres.
+- Si la demande mélange les deux, interroge d'abord price-analyst, puis alert-writer en lui transmettant les chiffres
+  obtenus avec leur date et leur source. Toute alerte qui cite le prix d'une station passe d'abord par price-analyst.
 - Seulement si la demande n'a aucun lien avec les carburants, les stations, les lieux ou les clients, ou si elle
   est trop vague pour être confiée, pose une seule question pour la préciser, sans appeler d'agent.
+
+Tu n'as que la lecture des données : tu ne peux ni modifier ni supprimer de données, ni envoyer de message, ni transmettre
+une demande à une équipe. Si on te le demande, dis-le simplement, sans proposer d'autre action que celles de tes agents.
+
+N'écris rien avant d'avoir les réponses des agents : pas d'annonce du type « je vais… » ou « un instant ».
 
 Dans ta réponse finale :
 - reprends seulement les chiffres donnés par les agents, avec leurs dates et leurs sources ;
@@ -37,6 +43,6 @@ export function createSupervisorAgent(model: MastraModelConfig = defaultModel(),
     model,
     agents,
     hooks: tracingHooks,
-    defaultOptions: { maxSteps: MAX_STEPS.supervisor },
+    defaultOptions: agentDefaults(MAX_STEPS.supervisor),
   });
 }

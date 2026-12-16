@@ -108,6 +108,8 @@ describe("supervisor delegation", () => {
 
     expect(answer.text).toContain("43,12");
     expect(answer.toolCalls.map((c) => c.tool)).toEqual(expect.arrayContaining(["agent-price-analyst", "geocode-address"]));
+    // 4 model calls of 100 + 20 tokens: 2 by the supervisor AND 2 by the specialist.
+    expect(answer.usage).toEqual({ inputTokens: 400, outputTokens: 80 });
     expect(answer.toolCalls.every((c) => c.status === "ok")).toBe(true);
   });
 });

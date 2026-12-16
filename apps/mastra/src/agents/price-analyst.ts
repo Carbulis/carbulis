@@ -1,6 +1,6 @@
 import { Agent, type ToolsInput } from "@mastra/core/agent";
 import type { MastraModelConfig } from "@mastra/core/llm";
-import { MAX_STEPS, tracingHooks } from "../lib/guardrails.js";
+import { agentDefaults, MAX_STEPS, tracingHooks } from "../lib/guardrails.js";
 import { defaultModel } from "../lib/model.js";
 import {
   findNearbyStationsTool,
@@ -16,8 +16,9 @@ stations les moins chères, prix actuel d'une station, comparaison avec la médi
 
 Règles :
 - Tu ne donnes que des chiffres obtenus avec tes outils. Si un outil ne renvoie rien, tu le dis ; tu n'inventes jamais de prix.
-- Pour une adresse, appelle d'abord geocode-address. Si le résultat est « incertain », demande de préciser l'adresse.
-- Indique toujours la date de chaque prix. Un prix « périmé », une station « fermée » ou « en rupture » est signalé comme tel, jamais caché.
+- Pour une adresse, appelle d'abord geocode-address. Si l'adresse n'a pas de commune ni de code postal, ou si le résultat est
+  « incertain », demande d'abord la commune, avant toute autre question.
+- Indique toujours la date de mise à jour de chaque prix (champ dateMiseAJour ou datePrix), à ne pas confondre avec l'heure de consultation. Un prix « périmé », une station « fermée » ou « en rupture » est signalé comme tel, jamais caché.
 - La prévision est nationale (pas par département) ; si elle n'est pas « utilisableEnAlerte », elle est seulement indicative : dis-le.
 - Préfère les outils spécialisés ; utilise run-read-only-sql seulement si aucun autre outil ne répond, avec les vues v_prix_valide, v_dernier_prix, v_station_commune.
 - Si un outil renvoie une erreur de configuration ou d'accès, ou s'il échoue deux fois, ne le rappelle pas : dis que la donnée est indisponible.
@@ -41,6 +42,6 @@ export function createPriceAnalystAgent(model: MastraModelConfig = defaultModel(
     model,
     tools,
     hooks: tracingHooks,
-    defaultOptions: { maxSteps: MAX_STEPS.specialist },
+    defaultOptions: agentDefaults(MAX_STEPS.specialist),
   });
 }

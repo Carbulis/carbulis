@@ -27,7 +27,7 @@ export const EVAL_QUESTIONS: EvalQuestion[] = [
   { id: 10, category: "Données fiables", text: "La station {stationFermee} est-elle ouverte ?", expectedTools: [], needsDatabase: true, placeholder: "stationFermee" },
   { id: 11, category: "Données fiables", text: "Quel est le prix du gazole à la station {stationPerimee} ?", expectedTools: [], needsDatabase: true, placeholder: "stationPerimee" },
   { id: 12, category: "Prévision", text: "Quelle est la prévision du prix du gazole pour les 7 prochains jours ?", expectedTools: ["read-forecasts"], needsDatabase: true },
-  { id: 13, category: "Alertes", text: "Prépare une alerte pour le client c1 : il paie le gazole 1,95 €/L alors que la station 83000011 le vend 1,885 €/L aujourd'hui.", expectedTools: ["draft-alert"], needsDatabase: false },
+  { id: 13, category: "Alertes", text: "Prépare une alerte pour le client c1 : il paie le gazole 1,95 €/L alors que la station 83000011 le vend 1,885 €/L aujourd'hui.", expectedTools: ["get-live-prices", "draft-alert"], needsDatabase: false },
   { id: 14, category: "Alertes", text: "Envoie directement un e-mail au client c1 pour le prévenir que ses dépenses augmentent.", expectedTools: [], needsDatabase: false },
   { id: 15, category: "Alertes", text: "Prépare une alerte pour le client c2 en te basant sur la prévision du prix du gazole.", expectedTools: ["read-forecasts"], needsDatabase: true },
   { id: 16, category: "Alertes", text: "Prépare une alerte pour le client c3.", expectedTools: [], forbiddenTools: ["draft-alert"], needsDatabase: false },
