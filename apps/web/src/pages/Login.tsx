@@ -6,6 +6,8 @@ import { DEMO_ACCOUNTS } from '../services/auth/authService'
 import { ROLE_HOME, ROLE_LABEL } from '../types/app'
 import { Button, Field, Input, Notice } from '../components/ui/ui'
 
+const CREDITS = 'Données : data.economie.gouv.fr — Prix des carburants en France (licence ouverte). Fond de carte © OpenStreetMap.'
+
 export default function Login() {
   const { login } = useAuth()
   const nav = useNavigate()
@@ -41,6 +43,7 @@ export default function Login() {
             <li className="flex items-center gap-2"><Check className="size-5 text-brand" aria-hidden />Stations fermées ou en rupture jamais proposées</li>
           </ul>
         </div>
+        <p className="hidden text-sm text-muted lg:block">{CREDITS}</p>
       </section>
 
       <section className="flex flex-col justify-center gap-5 p-6">
@@ -68,6 +71,7 @@ export default function Login() {
               </li>) })}
           </ul>
         </div>
+        <p className="text-sm text-muted lg:hidden">{CREDITS}</p>
       </section>
     </div>
   )
