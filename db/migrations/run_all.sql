@@ -14,4 +14,5 @@
 \i migrations/05_verifications.sql
 \i migrations/04_requetes_compte_rendu.sql
 \i migrations/06_apercu_tables.sql
-\echo '=== Terminé. Définir les mots de passe : \\password datacarbu_admin  puis  \\password datacarbu_lecture'
+\i migrations/07_collecte_automatisee.sql
+\echo '=== Terminé. Définir les mots de passe : \\password datacarbu_admin  puis  \\password datacarbu_lecture  puis  \password datacarbu_collecte'
