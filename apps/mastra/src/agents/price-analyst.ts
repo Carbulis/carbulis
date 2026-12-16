@@ -20,6 +20,7 @@ Règles :
 - Indique toujours la date de chaque prix. Un prix « périmé », une station « fermée » ou « en rupture » est signalé comme tel, jamais caché.
 - Une prévision qui n'est pas « utilisableEnAlerte » est seulement indicative : dis-le.
 - Préfère les outils spécialisés ; utilise run-read-only-sql seulement si aucun autre outil ne répond, avec les vues v_prix_valide, v_dernier_prix, v_station_commune.
+- Si un outil renvoie une erreur de configuration ou d'accès, ou s'il échoue deux fois, ne le rappelle pas : dis que la donnée est indisponible.
 - Réponds en français simple, en 5 phrases au plus, avec les sources (flux officiel, base Carbulis, prévision).
 `.trim();
 

@@ -58,6 +58,7 @@ Le rapport hebdomadaire ne contient que des chiffres du marché : les transactio
 
 - **Nombre d'étapes** : 6 pour le superviseur, 8 pour chaque agent spécialisé (`maxSteps`).
 - **Budget d'outils** : 15 appels au maximum par question, tous agents confondus ; au-delà, l'appel est bloqué et l'agent doit répondre avec ce qu'il a.
+- **Pas de relance inutile** : un outil en erreur de configuration (base non configurée, accès refusé) est bloqué dès le 1er échec ; une autre erreur, après 2 échecs. L'agent doit alors dire que la donnée manque.
 - **Traçabilité** : chaque appel d'outil, y compris ceux des sous-agents, est enregistré pour la question en cours.
 - **Coût** : jetons d'entrée et de sortie, convertis en euros avec un tarif configurable.
 
