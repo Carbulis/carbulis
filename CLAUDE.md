@@ -7,10 +7,10 @@
 Carbulis (projet DATACarbu, master DASI, Université de Toulon) aide les gestionnaires de flottes à **réduire leurs dépenses de carburant** : collecte des prix publics (flux data.gouv.fr, toutes les 10 min), recommandation de la station la plus intéressante, alerte en cas de dérive des dépenses.
 
 Documents de référence (à lire avant de coder une fonctionnalité) :
-- PRD et product brief : `docs/prd.md` (source : `Num_Groupe_Product_brief_et_PRD_BMAD_122026_v3.pdf`)
-- Architecture technique : `docs/architecture.md` (source : `DATACarbu_Etape5_Architecture_technique.pdf`)
-- Maquettes et charte UX : `docs/ux/` (source : `DATACarbu_UX_demarche_A_a_E_avec_justifications.pdf`)
-- Infrastructure : `docs/runbook.md`
+- PRD et product brief : `docs/prd.pdf` (version Markdown pour l'agent : `_bmad-output/07_PRD_v3.md`)
+- Architecture technique : `docs/architecture.pdf`
+- Maquettes et charte UX : `docs/ux-charte.pdf`
+- Infrastructure : `docs/runbook.md` (version PDF : `docs/runbook.pdf`)
 
 Pourquoi : l'agent ne se souvient de rien d'une session à l'autre. Il doit retrouver les décisions déjà prises au lieu de les réinventer.
 
@@ -76,7 +76,7 @@ Pourquoi : un historique lisible permet de retrouver la cause d'un problème, et
 9. **Ne pas ajouter de dépendance ou de service payant sans validation de l'équipe.**
    Pourquoi : le budget est d'environ 12 € HT par mois et chaque dépendance élargit la surface d'attaque.
 
-## 6. Charte graphique (extrait, la référence est `docs/ux/`)
+## 6. Charte graphique (extrait, la référence est `docs/ux-charte.pdf`)
 
 - Thème sombre par défaut, thème clair en option, mêmes composants.
 - Couleurs : fond `#0B0F0D`, surface `#141A17`, carte `#1D2521`, texte `#F4F7F5`, texte secondaire `#A9B5AF`, vert d'action `#35E08A`, ambre `#F5B83D`, corail `#FF7A6B`.
@@ -86,7 +86,7 @@ Pourquoi : un historique lisible permet de retrouver la cause d'un problème, et
 - Un seul vert, réservé à l'action et à l'état choisi.
 
 Pourquoi : lecture en plein soleil et accessibilité (RGAA) ; l'état « fermée » doit rester lisible sans la couleur.
-Les choix « à valider » (Nunito, vert, thème) peuvent encore évoluer : si la charte et ce fichier diffèrent, la charte dans `docs/ux/` fait foi.
+Les choix « à valider » (Nunito, vert, thème) peuvent encore évoluer : si la charte et ce fichier diffèrent, la charte dans `docs/ux-charte.pdf` fait foi.
 
 ## 7. Définition de « terminé » (Definition of Done)
 
