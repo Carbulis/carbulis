@@ -6,6 +6,12 @@ export const MAX_STEPS = { supervisor: 6, specialist: 8 } as const;
 /** Maximum tool calls for one user question, all agents included. */
 export const MAX_TOOL_CALLS_PER_QUESTION = 15;
 
+/** After this many failures of the same tool in one question, further calls to it are blocked. */
+export const MAX_FAILURES_PER_TOOL = 2;
+
+/** Errors that a retry cannot fix (missing configuration, access refused): blocked after the first one. */
+const PERMANENT_ERROR = /non configur|absente|permission denied|not configured/i;
+
 export interface ToolCallTrace {
   order: number;
   tool: string;
@@ -46,6 +52,16 @@ export class ToolCallTracer {
       beforeToolCall: ({ toolName, input }) => {
         const order = this.calls.length + 1;
         const startedAt = this.now();
+        const failures = this.calls.filter((c) => c.tool === toolName && c.status === "error");
+        const permanent = failures.some((c) => PERMANENT_ERROR.test(c.error ?? ""));
+        if (permanent || failures.length >= MAX_FAILURES_PER_TOOL) {
+          const reason = failures.at(-1)?.error ?? "erreur";
+          this.calls.push({ order, tool: toolName, input, startedAt: new Date(startedAt).toISOString(), durationMs: 0, status: "blocked", error: `Outil déjà en échec : ${reason}` });
+          return {
+            proceed: false,
+            output: { error: `L'outil ${toolName} est indisponible pour cette question (${reason}). Ne le rappelle pas : réponds sans cette donnée et signale qu'elle manque.` },
+          };
+        }
         if (order > this.maxCalls) {
           this.calls.push({ order, tool: toolName, input, startedAt: new Date(startedAt).toISOString(), durationMs: 0, status: "blocked", error: "Budget d'appels d'outils dépassé." });
           return {

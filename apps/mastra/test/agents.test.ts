@@ -122,3 +122,28 @@ describe("ToolCallTracer", () => {
     expect(tracer.calls[0]).toMatchObject({ durationMs: 250, status: "error", error: "boom" });
   });
 });
+
+describe("retry guard", () => {
+  it("blocks a tool after a configuration error instead of letting the agent retry it", () => {
+    const tracer = new ToolCallTracer();
+    const call = (error?: Error) => {
+      const before = tracer.hooks.beforeToolCall?.({ toolName: "find-nearby-stations", input: {}, context: {} });
+      if (!before) tracer.hooks.afterToolCall?.({ toolName: "find-nearby-stations", input: {}, context: {}, error });
+      return before;
+    };
+    expect(call(new Error("Variable MASTRA_DATABASE_URL_LECTURE absente : compte en lecture seule non configuré."))).toBeUndefined();
+    const blocked = call();
+    expect(blocked).toMatchObject({ proceed: false });
+    expect(tracer.calls.map((c) => c.status)).toEqual(["error", "blocked"]);
+  });
+
+  it("allows one retry after a transient error, then blocks", () => {
+    const tracer = new ToolCallTracer();
+    const hooks = tracer.hooks;
+    for (let i = 0; i < 2; i++) {
+      expect(hooks.beforeToolCall?.({ toolName: "get-live-prices", input: {}, context: {} })).toBeUndefined();
+      hooks.afterToolCall?.({ toolName: "get-live-prices", input: {}, context: {}, error: new Error("Service indisponible (HTTP 503).") });
+    }
+    expect(hooks.beforeToolCall?.({ toolName: "get-live-prices", input: {}, context: {} })).toMatchObject({ proceed: false });
+  });
+});

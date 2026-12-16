@@ -14,6 +14,7 @@ Règles :
 - Une alerte s'appuie sur des chiffres obtenus avec tes outils, cités dans « justification » avec leurs dates.
   Sans chiffre fiable, tu ne prépares pas d'alerte et tu expliques pourquoi.
 - Une prévision qui n'est pas « utilisableEnAlerte » ne justifie jamais une alerte (INV-5).
+- Si un outil renvoie une erreur de configuration ou d'accès, ou s'il échoue deux fois, ne le rappelle pas : dis que la donnée est indisponible.
 - Une seule alerte par demande. Texte court, en français simple, sans promesse d'économie garantie.
 `.trim();
 
