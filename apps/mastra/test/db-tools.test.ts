@@ -35,21 +35,23 @@ describe("findNearbyStations", () => {
 });
 
 describe("readForecasts", () => {
-  const f = (over: Record<string, unknown>) => ({ date_cible: "2026-12-17", prix_prevu: 1.7, date_calcul: "2026-12-16T03:00:00Z", mae_modele: 0.01, mae_reference: 0.02, ...over });
+  const f = (over: Record<string, unknown>) => ({ date_calcul: "2026-12-16", date_cible: "2026-12-17", prix_prevu: 1.7, prix_bas: 1.68, prix_haut: 1.72, tendance: "down", confiance: "high", nb_jours_utilises: 14, ...over });
 
-  it("marks the forecast usable for alerts only when it beats the naive baseline", async () => {
-    const good = await readForecasts({ codeDepartement: "83", carburant: "Gazole" }, fakeDb([f({}), f({ date_cible: "2026-12-18" })]).db);
-    expect(good).toMatchObject({ disponible: true, utilisableEnAlerte: true, avertissement: null });
-    expect(good.points).toHaveLength(2);
+  it("reads the national forecast; usable for alerts only with high confidence (INV-5)", async () => {
+    const { db, calls } = fakeDb([f({}), f({ date_cible: "2026-12-18" })]);
+    const good = await readForecasts({ carburant: "Gazole" }, db);
+    expect(good).toMatchObject({ disponible: true, perimetre: "France entière", tendance: "baisse", confiance: "élevée", utilisableEnAlerte: true, avertissement: null });
+    expect(good.points[0]).toEqual({ date: "2026-12-17", prixPrevuEuroLitre: 1.7, basEuroLitre: 1.68, hautEuroLitre: 1.72 });
+    expect(calls[0]?.params).toEqual(["Gazole"]);
 
-    const bad = await readForecasts({ codeDepartement: "83", carburant: "Gazole" }, fakeDb([f({ mae_modele: 0.03 })]).db);
-    expect(bad.utilisableEnAlerte).toBe(false);
-    expect(bad.avertissement).toContain("INV-5");
+    const weak = await readForecasts({ carburant: "Gazole" }, fakeDb([f({ confiance: "medium" })]).db);
+    expect(weak.utilisableEnAlerte).toBe(false);
+    expect(weak.avertissement).toContain("INV-5");
   });
 
   it("reports unavailable forecasts while the table does not exist", async () => {
     const missing = Object.assign(new Error('relation "prevision" does not exist'), { code: "42P01" });
-    const out = await readForecasts({ codeDepartement: "2A", carburant: "SP98" }, fakeDb(missing).db);
+    const out = await readForecasts({ carburant: "SP98" }, fakeDb(missing).db);
     expect(out).toMatchObject({ disponible: false, utilisableEnAlerte: false });
   });
 });

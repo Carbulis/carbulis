@@ -131,9 +131,9 @@ export function writeWeeklyReport(data: z.infer<typeof gatheredSchema>) {
 
   if (prevision.disponible && prevision.utilisableEnAlerte) {
     const dernier = prevision.points.at(-1);
-    if (dernier) lignes.push(`Prévision Carbulis à 7 jours : ${euros(dernier.prixPrevuEuroLitre)} le ${dernier.date} (estimation, non garantie).`);
+    if (dernier) lignes.push(`Prévision Carbulis à 7 jours (moyenne nationale) : ${euros(dernier.prixPrevuEuroLitre)} le ${dernier.date}, tendance ${prevision.tendance ?? "inconnue"} (estimation, non garantie).`);
   } else if (prevision.disponible) {
-    limites.push("Prévision non retenue : le modèle ne fait pas mieux que la référence naïve (INV-5).");
+    limites.push(`Prévision non retenue : confiance ${prevision.confiance ?? "inconnue"}, seulement indicative (INV-5).`);
   } else {
     limites.push(prevision.avertissement ?? "Prévision indisponible.");
   }
@@ -155,7 +155,7 @@ export function createWeeklyClientReportWorkflow(getDb: () => ReadOnlyDb = getDe
       const db = getDb();
       const [marche, prevision] = await Promise.all([
         readMarketWeek(inputData, db),
-        readForecasts({ codeDepartement: inputData.codeDepartement, carburant: inputData.carburant }, db),
+        readForecasts({ carburant: inputData.carburant }, db),
       ]);
       return { ...inputData, marche, prevision };
     },

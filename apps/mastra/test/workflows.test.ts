@@ -66,18 +66,18 @@ describe("weekly-client-report workflow", () => {
     const report = writeWeeklyReport({
       ...INPUT,
       marche: { medianeSemaine: null, medianeSemainePrecedente: null, variationCentimes: null, nbReleves: 0, nbStations: 0 },
-      prevision: { disponible: false, codeDepartement: "83", carburant: "Gazole", dateCalcul: null, batLaReference: null, utilisableEnAlerte: false, avertissement: "Prévisions pas encore calculées.", points: [] },
+      prevision: { disponible: false, perimetre: "France entière", carburant: "Gazole", dateCalcul: null, tendance: null, confiance: null, nbJoursUtilises: null, utilisableEnAlerte: false, avertissement: "Prévisions pas encore calculées.", points: [] },
     });
     expect(report.texte).toContain("Aucun prix");
     expect(report.texte).not.toMatch(/€\/L/);
     expect(report.limites).toContain("Prévisions pas encore calculées.");
   });
 
-  it("only shows a forecast that beats the naive baseline (INV-5)", () => {
+  it("only shows a high-confidence forecast (INV-5, provisional rule)", () => {
     const base = { ...INPUT, marche: { medianeSemaine: 1.7, medianeSemainePrecedente: 1.7, variationCentimes: 0, nbReleves: 10, nbStations: 3 } };
-    const prev = { disponible: true, codeDepartement: "83", carburant: "Gazole" as const, dateCalcul: "2026-12-14T03:00:00Z", avertissement: null, points: [{ date: "2026-12-21", prixPrevuEuroLitre: 1.68 }] };
-    expect(writeWeeklyReport({ ...base, prevision: { ...prev, batLaReference: true, utilisableEnAlerte: true } }).texte).toContain("Prévision Carbulis");
-    const bad = writeWeeklyReport({ ...base, prevision: { ...prev, batLaReference: false, utilisableEnAlerte: false } });
+    const prev = { disponible: true, perimetre: "France entière" as const, carburant: "Gazole" as const, dateCalcul: "2026-12-14", tendance: "baisse" as const, nbJoursUtilises: 14, avertissement: null, points: [{ date: "2026-12-21", prixPrevuEuroLitre: 1.68, basEuroLitre: 1.66, hautEuroLitre: 1.7 }] };
+    expect(writeWeeklyReport({ ...base, prevision: { ...prev, confiance: "élevée" as const, utilisableEnAlerte: true } }).texte).toContain("Prévision Carbulis");
+    const bad = writeWeeklyReport({ ...base, prevision: { ...prev, confiance: "moyenne" as const, utilisableEnAlerte: false } });
     expect(bad.texte).not.toContain("Prévision");
     expect(bad.limites.join(" ")).toContain("INV-5");
   });

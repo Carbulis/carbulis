@@ -4,68 +4,74 @@ import { getDefaultDb, isUndefinedTable, type ReadOnlyDb } from "../lib/db.js";
 import { FUELS } from "../lib/http.js";
 
 /**
- * Expected contract of the forecast table filled by the daily job (task of Manelle).
- * PROPOSAL, to be aligned with the migration that creates it:
- *   prevision(code_departement, carburant_id, date_cible DATE, prix_prevu NUMERIC(5,3),
- *             date_calcul TIMESTAMPTZ, mae_modele NUMERIC, mae_reference NUMERIC)
- * mae_reference is the error of the naive baseline (OKR-3, US8).
+ * Reads the daily forecast computed by the collector (table prevision, migration 08):
+ * one NATIONAL forecast per fuel, 7 days, with an 80 % interval, a trend and a confidence.
+ *
+ * INV-5: the table does not store the comparison with the naive baseline (OKR-3).
+ * PROVISIONAL RULE, to validate with the team: only a "high" confidence forecast may
+ * justify an alert; otherwise it is shown as indicative only.
  */
 export const FORECAST_SQL = `
-SELECT p.code_departement, cb.libelle AS carburant, p.date_cible,
-       p.prix_prevu::float8 AS prix_prevu, p.date_calcul,
-       p.mae_modele::float8 AS mae_modele, p.mae_reference::float8 AS mae_reference
+SELECT p.date_calcul, p.date_cible,
+       p.prix_prevu::float8 AS prix_prevu, p.prix_bas::float8 AS prix_bas, p.prix_haut::float8 AS prix_haut,
+       p.tendance, p.confiance, p.nb_jours_utilises
 FROM prevision p
 JOIN carburant cb USING (carburant_id)
-WHERE p.code_departement = $1
-  AND lower(cb.libelle) = lower($2)
-  AND p.date_calcul = (SELECT max(date_calcul) FROM prevision WHERE code_departement = $1)
+WHERE lower(cb.libelle) = lower($1)
+  AND p.date_calcul = (SELECT max(p2.date_calcul) FROM prevision p2 WHERE p2.carburant_id = cb.carburant_id)
 ORDER BY p.date_cible
 LIMIT 7
 `;
 
 export const readForecastsInput = z.object({
-  codeDepartement: z.string().regex(/^([0-9]{2}|2[AB]|97[1-6])$/).describe("Code du département, ex. 83, 2A, 974."),
   carburant: z.enum(FUELS),
 });
 
+const TREND_LABEL = { up: "hausse", down: "baisse", flat: "stable" } as const;
+const CONFIDENCE_LABEL = { high: "élevée", medium: "moyenne", low: "faible" } as const;
+
 export const readForecastsOutput = z.object({
   disponible: z.boolean().describe("Faux si aucune prévision n'est encore calculée."),
-  codeDepartement: z.string(),
+  perimetre: z.literal("France entière"),
   carburant: z.enum(FUELS),
   dateCalcul: z.string().nullable(),
-  batLaReference: z.boolean().nullable().describe("Vrai si le modèle fait mieux que la référence naïve."),
-  utilisableEnAlerte: z.boolean().describe("INV-5 : faux si le modèle ne bat pas la référence naïve."),
+  tendance: z.enum(["hausse", "baisse", "stable"]).nullable(),
+  confiance: z.enum(["élevée", "moyenne", "faible"]).nullable(),
+  nbJoursUtilises: z.number().int().nullable(),
+  utilisableEnAlerte: z.boolean().describe("INV-5 : vrai seulement si la confiance est élevée (règle provisoire)."),
   avertissement: z.string().nullable(),
-  points: z.array(z.object({ date: z.string(), prixPrevuEuroLitre: z.number() })),
+  points: z.array(z.object({ date: z.string(), prixPrevuEuroLitre: z.number(), basEuroLitre: z.number(), hautEuroLitre: z.number() })),
 });
 
 export type ReadForecastsOutput = z.infer<typeof readForecastsOutput>;
 
 type Row = {
+  date_calcul: Date | string;
   date_cible: Date | string;
   prix_prevu: number;
-  date_calcul: Date | string;
-  mae_modele: number | null;
-  mae_reference: number | null;
+  prix_bas: number;
+  prix_haut: number;
+  tendance: keyof typeof TREND_LABEL;
+  confiance: keyof typeof CONFIDENCE_LABEL;
+  nb_jours_utilises: number;
 };
 
 const toDay = (d: Date | string) => (d instanceof Date ? d.toISOString().slice(0, 10) : String(d).slice(0, 10));
 
-export async function readForecasts(
-  input: z.infer<typeof readForecastsInput>,
-  db: ReadOnlyDb,
-): Promise<ReadForecastsOutput> {
+export async function readForecasts(input: z.infer<typeof readForecastsInput>, db: ReadOnlyDb): Promise<ReadForecastsOutput> {
   const empty = {
-    codeDepartement: input.codeDepartement,
+    perimetre: "France entière" as const,
     carburant: input.carburant,
     dateCalcul: null,
-    batLaReference: null,
+    tendance: null,
+    confiance: null,
+    nbJoursUtilises: null,
     utilisableEnAlerte: false,
     points: [],
   };
   let rows: Row[];
   try {
-    rows = await db.query<Row>(FORECAST_SQL, [input.codeDepartement, input.carburant]);
+    rows = await db.query<Row>(FORECAST_SQL, [input.carburant]);
   } catch (error) {
     if (isUndefinedTable(error)) {
       return { ...empty, disponible: false, avertissement: "Les prévisions ne sont pas encore calculées sur la plateforme." };
@@ -73,23 +79,28 @@ export async function readForecasts(
     throw error;
   }
   const first = rows[0];
-  if (!first) {
-    return { ...empty, disponible: false, avertissement: "Aucune prévision pour ce département et ce carburant." };
-  }
-  const beats =
-    first.mae_modele === null || first.mae_reference === null ? null : Number(first.mae_modele) < Number(first.mae_reference);
+  if (!first) return { ...empty, disponible: false, avertissement: "Aucune prévision pour ce carburant." };
+
+  const confiance = CONFIDENCE_LABEL[first.confiance] ?? "faible";
+  const utilisable = first.confiance === "high";
   return {
     disponible: true,
-    codeDepartement: input.codeDepartement,
+    perimetre: "France entière",
     carburant: input.carburant,
-    dateCalcul: new Date(first.date_calcul).toISOString(),
-    batLaReference: beats,
-    utilisableEnAlerte: beats === true,
-    avertissement:
-      beats === true
-        ? null
-        : "Le modèle ne fait pas mieux que la référence naïve : la prévision est indicative et ne doit pas servir d'alerte (INV-5).",
-    points: rows.map((r) => ({ date: toDay(r.date_cible), prixPrevuEuroLitre: Number(r.prix_prevu) })),
+    dateCalcul: toDay(first.date_calcul),
+    tendance: TREND_LABEL[first.tendance] ?? "stable",
+    confiance,
+    nbJoursUtilises: Number(first.nb_jours_utilises),
+    utilisableEnAlerte: utilisable,
+    avertissement: utilisable
+      ? null
+      : `Confiance ${confiance} : la prévision est seulement indicative et ne doit pas servir d'alerte (INV-5).`,
+    points: rows.map((r) => ({
+      date: toDay(r.date_cible),
+      prixPrevuEuroLitre: Number(r.prix_prevu),
+      basEuroLitre: Number(r.prix_bas),
+      hautEuroLitre: Number(r.prix_haut),
+    })),
   };
 }
 
@@ -97,9 +108,9 @@ export function createReadForecastsTool(getDb: () => ReadOnlyDb = getDefaultDb) 
   return createTool({
     id: "read-forecasts",
     description:
-      "Lit la dernière prévision du prix moyen à 7 jours pour un département et un carburant. " +
-      "Indique si le modèle bat la référence naïve ; sinon la prévision est seulement indicative et ne doit jamais " +
-      "justifier une alerte (INV-5). Ne calcule aucune prévision.",
+      "Lit la dernière prévision NATIONALE du prix moyen d'un carburant sur 7 jours (pas de prévision par département), " +
+      "avec l'intervalle à 80 %, la tendance et la confiance. Une prévision dont la confiance n'est pas élevée est seulement " +
+      "indicative et ne doit jamais justifier une alerte (INV-5). Ne calcule aucune prévision.",
     inputSchema: readForecastsInput,
     outputSchema: readForecastsOutput,
     execute: async (input) => readForecasts(input, getDb()),
