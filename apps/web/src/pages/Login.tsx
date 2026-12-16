@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Check, Fuel, LogIn, ShieldAlert, Smartphone, Gauge, Headset } from 'lucide-react'
+import { Fuel, LogIn, ShieldAlert, Smartphone, Gauge, Headset } from 'lucide-react'
 import { useAuth } from '../features/auth/AuthContext'
 import { DEMO_ACCOUNTS } from '../services/auth/authService'
 import { ROLE_HOME, ROLE_LABEL } from '../types/app'
@@ -32,14 +32,8 @@ export default function Login() {
           <span className="inline-flex items-center gap-2 rounded-full border border-edge px-3 py-1.5 text-sm font-bold"><span className="size-2 rounded-full bg-warn" aria-hidden />Prototype en construction</span>
         </div>
         <div className="my-10 max-w-xl">
-          <p className="text-sm font-extrabold uppercase tracking-widest text-brand">Pour les gestionnaires de flottes</p>
-          <h1 className="mt-3 text-4xl font-extrabold leading-tight lg:text-5xl">Le bon plein, à la bonne station, pour chaque véhicule.</h1>
-          <p className="mt-4 text-lg text-muted">Carbulis s'appuie sur les prix publics des carburants en France pour indiquer à chaque conducteur la station la plus intéressante, et prévenir le gestionnaire quand les dépenses dérivent.</p>
-          <ul className="mt-5 space-y-2 text-base">
-            <li className="flex items-center gap-2"><Check className="size-5 text-brand" aria-hidden />Prix officiels, mis à jour en continu</li>
-            <li className="flex items-center gap-2"><Check className="size-5 text-brand" aria-hidden />Date du relevé sous chaque prix</li>
-            <li className="flex items-center gap-2"><Check className="size-5 text-brand" aria-hidden />Stations fermées ou en rupture jamais proposées</li>
-          </ul>
+          <h1 className="text-4xl font-extrabold leading-tight text-balance lg:text-5xl">Le bon plein, à la bonne station.</h1>
+          <p className="mt-4 text-lg text-muted">Les prix officiels des carburants, pour chaque véhicule de votre flotte.</p>
         </div>
         <p className="text-sm text-muted">Données : data.economie.gouv.fr — Prix des carburants en France (licence ouverte). Fond de carte © OpenStreetMap.</p>
       </section>
