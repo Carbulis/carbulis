@@ -22,7 +22,7 @@ describe("findNearbyStations", () => {
     ]);
     const out = await findNearbyStations({ latitude: 43.12, longitude: 5.93, carburant: "Gazole", rayonKm: 5, tri: "prix", maxResults: 10 }, db, NOW);
     expect(out.stations.map((s) => s.stationId)).toEqual([3, 1, 4, 2]);
-    expect(out.stations.find((s) => s.stationId === 2)?.fermee).toBe(true);
+    expect(out.stations.find((s) => s.stationId === 2)?.fermetureSignalee).toBe(true);
     expect(out.stations.find((s) => s.stationId === 4)?.perime).toBe(true);
     expect(calls[0]?.params).toEqual([43.12, 5.93, 5, "Gazole"]);
   });
