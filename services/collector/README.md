@@ -70,7 +70,7 @@ Recalcule, pour chaque carburant, la prévision à 7 jours du prix moyen et l'é
 python -m datacarbu_collector closures
 ```
 
-Le flux instantané ne contient **aucun** champ de fermeture. Cette commande lit le fichier quotidien du ministère (XML zippé : un `<pdv>` par station avec ses balises `<fermeture type debut fin>`) et alimente la table `fermeture` du script 01 (types `T` = temporaire, `D` = définitive). Elle ajoute les colonnes et la vue du script `db/migrations/09_fermetures.sql`, à lancer avant.
+Le flux instantané ne contient **aucun** champ de fermeture. Cette commande lit le fichier quotidien du ministère (XML zippé : un `<pdv>` par station avec ses balises `<fermeture type debut fin>`) et alimente la table `fermeture` du script 01 (types `T` = temporaire, `D` = définitive, comme dans le fichier réel du ministère vérifié le 16 décembre 2026). Elle ajoute les colonnes et la vue du script `db/migrations/09_fermetures.sql`, à lancer avant.
 
 - Une fermeture n'est jamais supprimée. Chaque exécution met à jour `derniere_vue` pour celles qui figurent encore dans le fichier ; une date de fin qui apparaît plus tard est mise à jour.
 - **Pour savoir si une station est fermée, lire la vue `v_fermeture_en_cours`** : début passé, fin absente ou à venir, et vue dans les 3 derniers jours. Si le collecteur s'arrête, la vue se vide au lieu de montrer des fermetures périmées. Les lignes historiques (sans `derniere_vue`) n'y apparaissent jamais.

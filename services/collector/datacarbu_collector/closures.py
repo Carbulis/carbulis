@@ -1,7 +1,8 @@
 """Closures of stations (INV-2), read from the daily file of the ministry.
 
 The instant feed has no closure field. The daily file is a zipped XML: one <pdv id="..."> per station, each
-with optional <fermeture type="definitive|temporaire" debut="AAAA-MM-JJ HH:mm:ss" fin="..."/> nodes.
+with optional <fermeture type="T|D" debut="AAAA-MM-JJTHH:mm:ss" fin="..."/> nodes (checked on the real file of
+2026-12-15: type is a letter, T = temporaire, D = définitive; fin is empty when no end is announced).
 Nothing is ever deleted: a closure that disappears from the file simply stops being "seen"
 (column derniere_vue), which the view v_fermeture_en_cours uses.
 """
@@ -30,6 +31,7 @@ MIN_YEAR, MAX_YEAR = 2000, 2100
 
 # Stored as in the schema (script 01): 'T' = temporaire, 'D' = définitive.
 TYPE_ALIASES = {
+    "d": "D", "t": "T",                                   # what the real file uses
     "definitive": "D", "definitif": "D", "définitive": "D", "définitif": "D",
     "temporaire": "T", "temporary": "T",
 }
