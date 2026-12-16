@@ -10,7 +10,10 @@ import { loadProposals } from '../features/validation/store'
 interface Item { to: string; label: string; icon: ReactNode; end?: boolean }
 const ic = 'size-5'
 const NAV: Record<Role, Item[]> = {
-  driver: [{ to: '/conducteur', label: 'Stations', icon: <MapPin className={ic} />, end: true }],
+  driver: [
+    { to: '/conducteur', label: 'Stations', icon: <MapPin className={ic} />, end: true },
+    { to: '/conducteur/previsions', label: 'Prévision', icon: <CalendarClock className={ic} /> },
+  ],
   manager: [
     { to: '/flotte', label: 'Tableau de bord', icon: <LayoutDashboard className={ic} />, end: true },
     { to: '/carte', label: 'Carte', icon: <MapPin className={ic} /> },
