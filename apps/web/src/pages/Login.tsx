@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Fuel, LogIn, ShieldAlert, Smartphone, Gauge, Headset } from 'lucide-react'
+import { Check, Fuel, LogIn, ShieldAlert, Smartphone, Gauge, Headset } from 'lucide-react'
 import { useAuth } from '../features/auth/AuthContext'
 import { DEMO_ACCOUNTS } from '../services/auth/authService'
 import { ROLE_HOME, ROLE_LABEL } from '../types/app'
 import { Button, Field, Input, Notice } from '../components/ui/ui'
-
-const CREDITS = 'Données : data.economie.gouv.fr — Prix des carburants en France (licence ouverte). Fond de carte © OpenStreetMap.'
 
 export default function Login() {
   const { login } = useAuth()
@@ -33,13 +31,16 @@ export default function Login() {
       <section data-dark className="flex flex-col justify-between border-r border-line bg-paper px-6 pb-2 pt-6 lg:p-12">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2"><Fuel className="size-8 text-brand" aria-hidden /><span className="text-xl font-extrabold uppercase tracking-wide">Carbulis</span></div>
-          <span className="inline-flex items-center gap-2 rounded-full border border-edge px-3 py-1.5 text-sm font-bold"><span className="size-2 rounded-full bg-warn" aria-hidden />Prototype en construction</span>
         </div>
         <div className="my-6 max-w-xl lg:my-10">
-          <h1 className="text-4xl font-extrabold leading-tight text-balance lg:text-5xl">Le bon plein, à la bonne station.</h1>
-          <p className="mt-4 text-lg text-muted">Les prix officiels des carburants, pour chaque véhicule de votre flotte.</p>
+          <p className="text-base font-extrabold uppercase tracking-widest text-brand">Pour les gestionnaires de flottes</p>
+          <h1 className="mt-3 text-4xl font-extrabold leading-tight text-balance lg:text-5xl">Le bon plein, à la bonne station, pour chaque véhicule.</h1>
+          <ul className="mt-5 space-y-2 text-base">
+            <li className="flex items-center gap-2"><Check className="size-5 text-brand" aria-hidden />Prix officiels, mis à jour en continu</li>
+            <li className="flex items-center gap-2"><Check className="size-5 text-brand" aria-hidden />Date du relevé sous chaque prix</li>
+            <li className="flex items-center gap-2"><Check className="size-5 text-brand" aria-hidden />Stations fermées ou en rupture jamais proposées</li>
+          </ul>
         </div>
-        <p className="hidden text-sm text-muted lg:block">{CREDITS}</p>
       </section>
 
       <section className="flex flex-col justify-center gap-5 p-6">
@@ -67,7 +68,6 @@ export default function Login() {
               </li>) })}
           </ul>
         </div>
-        <p className="text-sm text-muted lg:hidden">{CREDITS}</p>
       </section>
     </div>
   )
