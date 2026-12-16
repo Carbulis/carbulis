@@ -1,6 +1,8 @@
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
+import { readClosures } from "../lib/closures.js";
 import { getDefaultDb, type ReadOnlyDb } from "../lib/db.js";
+import { toIso } from "../lib/paris-time.js";
 import { ageInHours, FUELS, STALE_AFTER_HOURS } from "../lib/http.js";
 
 export const findNearbyStationsInput = z.object({
@@ -21,7 +23,8 @@ const nearbyStation = z.object({
   datePrix: z.string().nullable(),
   ageHeures: z.number().nullable(),
   perime: z.boolean(),
-  fermetureSignalee: z.boolean().describe("Fermeture enregistrée en base. FAUX NE VEUT PAS DIRE OUVERTE : les fermetures ne sont pas collectées en continu ; vérifier les horaires avec get-live-prices avant de recommander la station."),
+  fermee: z.boolean().nullable().describe("Fermeture temporaire ou définitive en cours (fichier quotidien du ministère). null = inconnu : ne jamais le présenter comme « ouverte »."),
+  fermeture: z.object({ type: z.enum(["temporaire", "definitive"]), debut: z.string(), fin: z.string().nullable() }).nullable(),
   enRupture: z.boolean(),
   automate24h: z.boolean(),
 });
@@ -29,6 +32,8 @@ const nearbyStation = z.object({
 export const findNearbyStationsOutput = z.object({
   carburant: z.enum(FUELS),
   rayonKm: z.number(),
+  fermeturesConnues: z.boolean(),
+  remarqueFermetures: z.string(),
   stations: z.array(nearbyStation),
 });
 
@@ -62,9 +67,6 @@ SELECT c.station_id, c.adresse, c.code_postal, c.automate_24_24,
        round(c.distance_km::numeric, 2)::float8 AS distance_km,
        dp.prix_euro_litre::float8 AS prix_euro_litre,
        dp.date_publication AS date_prix,
-       EXISTS (SELECT 1 FROM fermeture f
-               WHERE f.station_id = c.station_id AND f.fermeture_debut <= LOCALTIMESTAMP
-                 AND (f.fermeture_fin IS NULL OR f.fermeture_fin > LOCALTIMESTAMP)) AS fermee,
        EXISTS (SELECT 1 FROM rupture r
                WHERE r.station_id = c.station_id AND r.carburant_id = cb.carburant_id
                  AND r.rupture_debut <= LOCALTIMESTAMP
@@ -87,7 +89,6 @@ type Row = {
   distance_km: number;
   prix_euro_litre: number | null;
   date_prix: Date | string | null;
-  fermee: boolean;
   en_rupture: boolean;
 };
 
@@ -109,17 +110,25 @@ export async function findNearbyStations(
       codePostal: r.code_postal,
       distanceKm: Number(r.distance_km),
       prixEuroLitre: r.prix_euro_litre === null ? null : Number(r.prix_euro_litre),
-      datePrix: r.date_prix === null ? null : new Date(r.date_prix).toISOString(),
+      datePrix: toIso(r.date_prix),
       ageHeures,
       perime: ageHeures !== null && ageHeures > STALE_AFTER_HOURS,
-      fermetureSignalee: Boolean(r.fermee),
+      fermee: null as boolean | null,
+      fermeture: null as { type: "temporaire" | "definitive"; debut: string; fin: string | null } | null,
       enRupture: Boolean(r.en_rupture),
       automate24h: Boolean(r.automate_24_24),
     };
   });
 
+  const closures = await readClosures(db, stations.map((s) => s.stationId));
+  for (const s of stations) {
+    const c = closures.parStation.get(s.stationId);
+    s.fermee = closures.connues ? Boolean(c) : null;
+    s.fermeture = c ?? null;
+  }
+
   // Usable stations first (open, in stock, recent price), then the others, still shown.
-  const usable = (s: (typeof stations)[number]) => !s.fermetureSignalee && !s.enRupture && !s.perime && s.prixEuroLitre !== null;
+  const usable = (s: (typeof stations)[number]) => s.fermee !== true && !s.enRupture && !s.perime && s.prixEuroLitre !== null;
   stations.sort((a, b) => {
     if (usable(a) !== usable(b)) return usable(a) ? -1 : 1;
     if (tri === "prix" && a.prixEuroLitre !== null && b.prixEuroLitre !== null && a.prixEuroLitre !== b.prixEuroLitre) {
@@ -128,7 +137,13 @@ export async function findNearbyStations(
     return a.distanceKm - b.distanceKm;
   });
 
-  return { carburant: input.carburant, rayonKm, stations: stations.slice(0, maxResults) };
+  return {
+    carburant: input.carburant,
+    rayonKm,
+    fermeturesConnues: closures.connues,
+    remarqueFermetures: closures.remarque,
+    stations: stations.slice(0, maxResults),
+  };
 }
 
 export function createFindNearbyStationsTool(getDb: () => ReadOnlyDb = getDefaultDb) {
@@ -137,8 +152,9 @@ export function createFindNearbyStationsTool(getDb: () => ReadOnlyDb = getDefaul
     description:
       "Liste les stations proches d'un point (latitude, longitude) qui vendent un carburant, dans un rayon donné, " +
       "triées par prix ou par distance, avec le dernier prix valide et sa date. " +
-      "Les stations en rupture, au prix périmé ou avec une fermeture signalée sont placées en fin de liste, jamais masquées. " +
-      "Cet outil ne sait pas si une station est ouverte : avant de la recommander, vérifier ses horaires avec get-live-prices. " +
+      "Les stations fermées (travaux, arrêt), en rupture ou au prix périmé sont placées en fin de liste, jamais masquées. " +
+      "Si fermeturesConnues est faux, les fermetures sont inconnues : le dire. Avant de recommander une station, vérifier ses " +
+      "horaires et ses ruptures du moment avec get-live-prices (les ruptures en base peuvent être anciennes). " +
       "Si l'utilisateur donne une adresse, appeler d'abord « geocode-address ».",
     inputSchema: findNearbyStationsInput,
     outputSchema: findNearbyStationsOutput,

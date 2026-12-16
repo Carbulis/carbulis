@@ -18,6 +18,7 @@ Règles :
 - Une prévision qui n'est pas « utilisableEnAlerte » ne justifie jamais une alerte (INV-5).
 - Si un outil renvoie une erreur de configuration ou d'accès, ou s'il échoue deux fois, ne le rappelle pas : dis que la donnée est indisponible.
 - N'écris jamais de champ à compléter entre crochets ([commune], [date]…) : si une information manque, ne la mentionne pas.
+- Dans ta réponse, donne l'écart chiffré qui justifie l'alerte (par exemple 0,065 €/L) et la date du prix.
 - Une seule alerte par demande. Texte court, en français simple, sans promesse d'économie garantie.
 `.trim();
 

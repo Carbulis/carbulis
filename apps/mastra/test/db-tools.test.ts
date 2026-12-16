@@ -16,13 +16,14 @@ describe("findNearbyStations", () => {
   it("sorts usable stations by price and keeps closed or stale ones at the end", async () => {
     const { db, calls } = fakeDb([
       row({ station_id: 1, prix_euro_litre: 1.75, distance_km: 0.5 }),
-      row({ station_id: 2, prix_euro_litre: 1.60, fermee: true }),
+      row({ station_id: 2, prix_euro_litre: 1.60, en_rupture: true }),
       row({ station_id: 3, prix_euro_litre: 1.65, distance_km: 3 }),
       row({ station_id: 4, prix_euro_litre: 1.55, date_prix: "2026-12-01T09:00:00Z" }),
     ]);
     const out = await findNearbyStations({ latitude: 43.12, longitude: 5.93, carburant: "Gazole", rayonKm: 5, tri: "prix", maxResults: 10 }, db, NOW);
     expect(out.stations.map((s) => s.stationId)).toEqual([3, 1, 4, 2]);
-    expect(out.stations.find((s) => s.stationId === 2)?.fermetureSignalee).toBe(true);
+    expect(out.stations.find((s) => s.stationId === 2)?.fermee).toBeNull();
+    expect(out.fermeturesConnues).toBe(false);
     expect(out.stations.find((s) => s.stationId === 4)?.perime).toBe(true);
     expect(calls[0]?.params).toEqual([43.12, 5.93, 5, "Gazole"]);
   });

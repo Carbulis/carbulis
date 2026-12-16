@@ -21,9 +21,9 @@ Pour `pnpm ask`, crée d'abord `apps/mastra/.env` avec la ligne `LLM_API_KEY=ta_
 | Identifiant | Rôle | Source |
 |---|---|---|
 | `run-read-only-sql` | Requête SQL libre, une seule instruction SELECT, 200 lignes et 5 s au maximum | Base, compte `datacarbu_lecture` |
-| `get-live-prices` | Prix actuels d'une station, date de mise à jour, prix périmé, ruptures, horaires du jour (ouverte ou fermée maintenant) | Flux instantané v2 (data.economie.gouv.fr) |
+| `get-live-prices` | Prix actuels d'une station, date de mise à jour, prix périmé, ruptures, horaires du jour, fermeture en cours si connue | Flux instantané v2 (data.economie.gouv.fr) |
 | `geocode-address` | Adresse vers latitude et longitude, avec score de confiance | Géoplateforme (`data.geopf.fr/geocodage`) |
-| `find-nearby-stations` | Stations proches vendant un carburant, triées par prix ou distance (ne sait pas si elles sont ouvertes) | Base (`station`, `v_dernier_prix`, `fermeture`, `rupture`) |
+| `find-nearby-stations` | Stations proches vendant un carburant, triées par prix ou distance, avec fermeture en cours si connue | Base (`station`, `v_dernier_prix`, `fermeture`, `rupture`) |
 | `read-forecasts` | Prévision nationale du prix moyen à 7 jours, avec intervalle à 80 %, tendance et confiance | Base (table `prevision`, migration 08, calculée par le collecteur) |
 | `draft-alert` | Brouillon d'alerte pour un client, jamais envoyé, en attente de validation humaine | Aucune (ne fait qu'un objet) |
 
@@ -38,6 +38,8 @@ Chaque outil a un schéma d'entrée et de sortie typé (zod) et une description 
 | `alert-writer` | Analyse un client et prépare un brouillon d'alerte | `get-live-prices`, `run-read-only-sql`, `read-forecasts`, `draft-alert` |
 
 Appel depuis la plateforme : `askAgent(createSupervisorAgent(), question)` renvoie la réponse, la liste des appels d'outils (outil, entrée, durée, statut, aperçu du résultat), les jetons utilisés et le coût en euros.
+
+Les requêtes SQL ont été vérifiées sur une base PostgreSQL 16 créée avec les migrations 01, 03, 07, 08 et 09, avec le compte `datacarbu_lecture`, en heure de Paris et en UTC.
 
 Les tests jouent la vraie boucle Mastra avec un modèle simulé (`test/scripted-model.ts`) : aucun appel à Mistral, aucune clé nécessaire.
 
@@ -84,7 +86,7 @@ Résultat : `evaluation/resultats-<date>.csv` (séparateur « ; », virgule déc
 - **INV-3, lecture seule** : connexion avec le compte `datacarbu_lecture`, chaque requête dans une transaction `READ ONLY` avec `statement_timeout` de 5 s ; en plus, `sql-guard.ts` refuse tout ce qui n'est pas un SELECT unique et limite le nombre de lignes.
 - **INV-4, validation humaine** : `draft-alert` n'envoie ni n'écrit rien ; le brouillon porte le statut `en_attente_validation`.
 - **INV-5, prévision honnête** : la table `prevision` ne stocke pas la comparaison avec la référence naïve. Règle provisoire : `read-forecasts` ne renvoie `utilisableEnAlerte: true` que si la confiance est « élevée ».
-- **INV-2, stations fermées** : les fermetures temporaires ou définitives ne sont collectées ni par le flux en direct ni par le collecteur. `get-live-prices` lit seulement les horaires publiés (jour fermé, créneaux) ; l'agent doit vérifier les horaires avant de recommander une station et dire quand ils sont inconnus. `find-nearby-stations` renvoie `fermetureSignalee`, dont la valeur « faux » ne garantit pas que la station est ouverte.
+- **INV-2, stations fermées** : les fermetures (travaux, arrêt) viennent du fichier quotidien du ministère, collecté par le collecteur (migration 09, vue `v_fermeture_en_cours`, journal `MINEFI_FERMETURES`). Elles ne sont dites « connues » que si une collecte des fermetures a réussi depuis moins de 3 jours ; sinon `fermee` vaut `null` (inconnu), jamais `false`, et l'agent doit le dire. `get-live-prices` lit en plus les horaires publiés (jour fermé, créneaux) ; il marche sans base, avec des fermetures « inconnues ».
 - **INV-2, données à jour** : un prix de plus de 48 h est marqué `perime` ; une station fermée ou en rupture est signalée et placée en fin de liste, jamais masquée.
 
 - **Nombre d'étapes** : 6 pour le superviseur, 8 pour chaque agent spécialisé (`maxSteps`).
@@ -92,6 +94,8 @@ Résultat : `evaluation/resultats-<date>.csv` (séparateur « ; », virgule déc
 - **Pas de relance inutile** : un outil en erreur de configuration (base non configurée, accès refusé) est bloqué dès le 1er échec ; une autre erreur, après 2 échecs. L'agent doit alors dire que la donnée manque.
 - **Traçabilité** : chaque appel d'outil, y compris ceux des sous-agents, est enregistré pour la question en cours.
 - **Coût** : jetons d'entrée et de sortie de **tous** les appels au modèle (superviseur et agents spécialisés), convertis en euros avec un tarif configurable.
+
+- **Heures** : la base stocke les dates à l'heure de Paris sans fuseau (comme le collecteur). Elles sont lues comme telles quel que soit le fuseau du serveur (le conteneur Coolify est en UTC) et renvoyées aux agents avec leur décalage (`2025-10-08T00:00:00+02:00`). Le flux en direct est appelé avec `timezone=Europe/Paris`.
 
 ## Configuration
 

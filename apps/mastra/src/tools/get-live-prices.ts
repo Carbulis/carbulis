@@ -1,6 +1,8 @@
 import { createTool } from "@mastra/core/tools";
 import { z } from "zod";
 import { ageInHours, type FetchLike, FUELS, getJson, STALE_AFTER_HOURS } from "../lib/http.js";
+import { readClosures } from "../lib/closures.js";
+import { getDefaultDb, type ReadOnlyDb } from "../lib/db.js";
 import { openingStatus } from "../lib/opening-hours.js";
 
 /** Public feed "Prix des carburants en France – Flux instantané – v2" (Licence Ouverte, Etalab). */
@@ -35,6 +37,14 @@ export const getLivePricesOutput = z.object({
     automatePaiement24h: z.boolean().describe("Automate de paiement 24 h/24 déclaré : ne veut pas dire station ouverte en continu."),
     remarque: z.string(),
   }).nullable(),
+  fermeture: z.object({
+    connue: z.boolean().describe("Faux : on ne sait pas si la station est fermée pour travaux ou arrêt ; ne pas dire « pas de fermeture »."),
+    enCours: z.boolean().nullable(),
+    type: z.enum(["temporaire", "definitive"]).nullable(),
+    debut: z.string().nullable(),
+    fin: z.string().nullable(),
+    remarque: z.string(),
+  }),
   source: z.string(),
   consulteLe: z.string(),
 });
@@ -66,17 +76,34 @@ function asList(value: unknown): string[] {
   return [];
 }
 
+/** Closures come from the database (daily collection); the live feed has none. */
+async function closureOf(stationId: number, db: ReadOnlyDb | null) {
+  const info = await readClosures(db, [stationId]).catch(() => null);
+  if (!info) return { connue: false, enCours: null, type: null, debut: null, fin: null, remarque: "Fermetures inconnues : lecture impossible." };
+  const c = info.parStation.get(stationId);
+  return {
+    connue: info.connues,
+    enCours: info.connues ? Boolean(c) : null,
+    type: c?.type ?? null,
+    debut: c?.debut ?? null,
+    fin: c?.fin ?? null,
+    remarque: info.remarque,
+  };
+}
+
 export async function getLivePrices(
   stationId: number,
   fetchFn: FetchLike,
   now: Date = new Date(),
+  db: ReadOnlyDb | null = null,
 ): Promise<GetLivePricesOutput> {
-  const url = `${LIVE_PRICES_URL}?where=${encodeURIComponent(`id=${stationId}`)}&limit=1`;
+  // timezone=Europe/Paris: dates come back in Paris time (+01:00 / +02:00), as stored by the collector.
+  const url = `${LIVE_PRICES_URL}?where=${encodeURIComponent(`id=${stationId}`)}&limit=1&timezone=Europe%2FParis`;
   const body = (await getJson(fetchFn, url)) as { results?: Record<string, unknown>[] };
   const record = body.results?.[0];
   const base = { stationId, source: "data.economie.gouv.fr (flux instantané v2)", consulteLe: now.toISOString() };
   if (!record) {
-    return { ...base, found: false, adresse: null, ville: null, codePostal: null, prix: [], horaires: null };
+    return { ...base, found: false, adresse: null, ville: null, codePostal: null, prix: [], horaires: null, fermeture: await closureOf(stationId, db) };
   }
   const unavailable = asList(record.carburants_indisponibles).map((f) => f.toLowerCase());
   const prix = FUELS.map((carburant) => {
@@ -101,20 +128,30 @@ export async function getLivePrices(
     codePostal: asString(record.cp),
     prix,
     horaires: openingStatus(record.horaires, record.horaires_automate_24_24, now),
+    fermeture: await closureOf(stationId, db),
   };
 }
 
-export function createGetLivePricesTool(fetchFn: FetchLike = fetch) {
+/** The database is optional here: without it, prices and hours still work and closures are "unknown". */
+function optionalDb(getDb: () => ReadOnlyDb): ReadOnlyDb | null {
+  try {
+    return getDb();
+  } catch {
+    return null;
+  }
+}
+
+export function createGetLivePricesTool(fetchFn: FetchLike = fetch, getDb: () => ReadOnlyDb = getDefaultDb) {
   return createTool({
     id: "get-live-prices",
     description:
       "Donne les prix actuels d'une station à partir du flux public officiel (mis à jour toutes les 10 minutes), " +
       "avec la date de mise à jour de chaque carburant, l'indicateur « périmé », les ruptures et les horaires du jour " +
-      "(ouverte ou fermée maintenant selon les horaires publiés). " +
+      "(ouverte ou fermée maintenant selon les horaires publiés) et les fermetures pour travaux ou arrêt si elles sont connues. " +
       "À utiliser quand l'utilisateur demande le prix maintenant dans une station précise.",
     inputSchema: getLivePricesInput,
     outputSchema: getLivePricesOutput,
-    execute: async ({ stationId }) => getLivePrices(stationId, fetchFn),
+    execute: async ({ stationId }) => getLivePrices(stationId, fetchFn, new Date(), optionalDb(getDb)),
   });
 }
 
