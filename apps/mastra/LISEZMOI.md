@@ -105,6 +105,9 @@ Variables d'environnement, à définir dans Coolify (jamais dans le dépôt) :
 - `MASTRA_INTERNAL_TOKEN` : jeton partagé avec l'API Carbulis, 32 caractères minimum (par exemple `openssl rand -base64 32`). Sans lui, le serveur refuse de démarrer.
 - `LLM_API_KEY` : clé de l'API Mistral (déjà listée dans `.env.example`).
 - `MASTRA_MODEL_ID` (facultatif) : modèle utilisé, par défaut `mistral/mistral-small-latest`.
+  Le fournisseur se change avec cette seule variable (la clé reste `LLM_API_KEY`). Exemple gratuit sans carte : Groq, `MASTRA_MODEL_ID=groq/openai/gpt-oss-120b` (quotas limités, à vérifier chez Groq).
+- Vérifier le filtre de thème avec le vrai modèle : `npx tsx --env-file-if-exists=.env scripts/check-topic-guard.ts` (13 questions, n'affiche que les verdicts).
+- Écrire la clé sans l'afficher : copier la clé, puis `bash apps/mastra/scripts/set-llm-key.sh` (la clé n'est jamais affichée).
 - `MASTRA_PRICE_INPUT_EUR_PER_MTOK`, `MASTRA_PRICE_OUTPUT_EUR_PER_MTOK` (facultatif) : tarif par million de jetons. Les valeurs par défaut (0,10 € et 0,30 €) sont **à confirmer** sur la page de tarifs de Mistral.
 
 ## Points à valider avec Manelle
