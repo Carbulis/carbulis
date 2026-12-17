@@ -45,6 +45,8 @@ La commande affiche la clé à transmettre au client et la ligne à ajouter à `
 | `MASTRA_URL` | adresse interne du serveur Mastra (ex. `http://mastra:4111`), facultative |
 | `MASTRA_INTERNAL_TOKEN` | jeton partagé avec Mastra (32 caractères au moins) ; va avec `MASTRA_URL` |
 | `CORS_ORIGINS` | adresses autorisées à appeler l'API depuis un navigateur, séparées par des virgules (vide : aucune) |
+| `AGENT_RATE_PER_MINUTE` | questions à l'agent IA par client et par minute (défaut 10) ; au-delà, réponse 429 avec `Retry-After` |
+| `AGENT_RATE_PER_DAY` | idem par 24 h (défaut 200). Compteur en mémoire : propre à chaque processus, remis à zéro au redémarrage |
 
 ## Mise en place dans Coolify
 

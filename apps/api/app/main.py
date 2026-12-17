@@ -14,6 +14,7 @@ from . import queries
 from .auth import client_for
 from .config import Settings
 from .db import Database
+from .rate_limit import SlidingWindowLimiter
 from .mastra_client import MastraClient, MastraRejected, MastraUnavailable, quote_run_id
 
 MAX_RADIUS_KM = 100
@@ -47,7 +48,8 @@ class ReportDecision(BaseModel):
 RUN_ID = Annotated[str, Path(pattern=r"^[A-Za-z0-9_-]{8,64}$")]
 
 
-def create_app(settings: Settings, db: Database, mastra: MastraClient | None = None) -> FastAPI:
+def create_app(settings: Settings, db: Database, mastra: MastraClient | None = None,
+               limiter: SlidingWindowLimiter | None = None) -> FastAPI:
     app = FastAPI(title="DATACarbu API", version="0.1.0", docs_url="/docs", redoc_url=None)
     if settings.cors_origins:
         app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["GET", "POST"],
@@ -72,6 +74,15 @@ def create_app(settings: Settings, db: Database, mastra: MastraClient | None = N
         if name is None:
             raise HTTPException(401, "Clé d'accès absente ou invalide (en-tête X-API-Key).")
         return name
+
+    agent_limiter = limiter or SlidingWindowLimiter([(60, settings.agent_per_minute), (86400, settings.agent_per_day)])
+
+    def agent_quota(client: str = Depends(require_key)) -> str:
+        """Plafonne les questions à l'agent IA par client (chacune coûte des appels au fournisseur d'IA)."""
+        wait = agent_limiter.hit(client)
+        if wait is not None:
+            raise HTTPException(429, f"Trop de questions à l'agent. Réessayez dans {wait} s.", headers={"Retry-After": str(wait)})
+        return client
 
     def fuel_id(cur, name: str) -> tuple[int, str]:
         cur.execute(queries.FUEL_BY_NAME, {"name": name})
@@ -159,7 +170,7 @@ def create_app(settings: Settings, db: Database, mastra: MastraClient | None = N
                 "points": [{k: r[k] for k in ("date_cible", "prix_prevu", "prix_bas", "prix_haut")} for r in rows]}
 
     @app.post("/v1/agent/question", tags=["Analyse"])
-    def question(body: Question, _: str = Depends(require_key)):
+    def question(body: Question, _: str = Depends(agent_quota)):
         """Pose une question à l'agent superviseur (réponse, outils appelés, coût)."""
         return relay("/agent/ask", {"question": body.question})
 
