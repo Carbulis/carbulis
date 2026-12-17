@@ -5,6 +5,7 @@ import { Hono } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { z } from "zod";
 import { askAgent, type AgentAnswer } from "../agents/ask.js";
+import { REFUSAL_TEXT, screenQuestion, type TopicGuard } from "../lib/topic-guard.js";
 import { monitoringInput } from "../workflows/collection-monitoring.js";
 import { reviewDecision, weeklyReportInput } from "../workflows/weekly-client-report.js";
 
@@ -22,6 +23,8 @@ export interface ServerDeps {
   mastra: Mastra;
   token: string;
   ask?: (agent: Agent, question: string) => Promise<AgentAnswer>;
+  /** Topic guard run before the agent. Production passes createTopicGuard(); the default is the deterministic layer only. */
+  guard?: TopicGuard;
 }
 
 function sameToken(given: string, expected: string): boolean {
@@ -41,7 +44,7 @@ function summarizeRun(runId: string, result: { status: string; [key: string]: un
   return { runId, statut: "echec" as const, erreur: result.error instanceof Error ? result.error.message : String(result.error ?? "erreur inconnue") };
 }
 
-export function createServer({ mastra, token, ask = askAgent }: ServerDeps) {
+export function createServer({ mastra, token, ask = askAgent, guard = async (q) => screenQuestion(q) }: ServerDeps) {
   if (token.length < 32) throw new Error("MASTRA_INTERNAL_TOKEN trop court (32 caractères minimum).");
   const app = new Hono();
 
@@ -60,6 +63,11 @@ export function createServer({ mastra, token, ask = askAgent }: ServerDeps) {
     const parsed = askBody.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return c.json({ error: "Question invalide (2 à 1 000 caractères)." }, 400);
     try {
+      const verdict = await guard(parsed.data.question);
+      if (!verdict.allowed) {
+        // Refused before any agent or tool runs: fixed text, no data read, nothing to bill beyond the filter.
+        return c.json({ text: REFUSAL_TEXT, refused: true, reason: verdict.reason, toolCalls: [], budgetReached: false, usage: { inputTokens: 0, outputTokens: 0 }, costEur: 0, durationMs: 0 });
+      }
       const answer = await ask(mastra.getAgent("supervisor"), parsed.data.question);
       return c.json(answer);
     } catch (error) {

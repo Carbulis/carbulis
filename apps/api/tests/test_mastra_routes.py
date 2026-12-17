@@ -141,3 +141,43 @@ def test_config_needs_both_or_none(monkeypatch):
         Settings.from_env()
     monkeypatch.setenv("MASTRA_INTERNAL_TOKEN", "t" * 32)
     assert Settings.from_env().mastra_url == "http://mastra:4111"
+
+
+def test_question_rate_limit_is_per_client_and_returns_retry_after():
+    from app.rate_limit import SlidingWindowLimiter
+    now = [1000.0]
+    limiter = SlidingWindowLimiter([(60, 2), (86400, 5)], clock=lambda: now[0])
+    m = FakeMastra()
+    settings = Settings(dsn="x", api_keys={digest(KEY): "pilote-a", digest("autre-cle-de-test"): "pilote-b"}, cors_origins=[])
+    c = TestClient(create_app(settings, FakeDb(), m, limiter))
+    ask = lambda key=KEY: c.post("/v1/agent/question", json={"question": "bonjour"}, headers={"X-API-Key": key})
+    assert ask().status_code == 200 and ask().status_code == 200
+    blocked = ask()
+    assert blocked.status_code == 429
+    assert 1 <= int(blocked.headers["Retry-After"]) <= 61
+    assert len(m.calls) == 2                      # la demande refusée n'atteint jamais Mastra
+    assert ask("autre-cle-de-test").status_code == 200   # un autre client n'est pas touché
+    now[0] += 61
+    assert ask().status_code == 200               # la fenêtre d'une minute est passée
+
+
+def test_rate_limit_does_not_apply_to_reports_and_unauthenticated_calls_are_not_counted():
+    from app.rate_limit import SlidingWindowLimiter
+    limiter = SlidingWindowLimiter([(60, 1)], clock=lambda: 0.0)
+    settings = Settings(dsn="x", api_keys={digest(KEY): "pilote-a"}, cors_origins=[])
+    c = TestClient(create_app(settings, FakeDb(), FakeMastra(), limiter))
+    for _ in range(3):
+        assert c.post("/v1/agent/question", json={"question": "bonjour"}).status_code == 401
+    assert c.post("/v1/agent/question", json={"question": "bonjour"}, headers=H).status_code == 200
+
+
+def test_limiter_rejects_invalid_limits_and_config_reads_env(monkeypatch):
+    from app.rate_limit import SlidingWindowLimiter
+    with pytest.raises(ValueError):
+        SlidingWindowLimiter([(60, 0)])
+    monkeypatch.setenv("DATACARBU_API_DSN", "x")
+    monkeypatch.setenv("AGENT_RATE_PER_MINUTE", "3")
+    assert Settings.from_env().agent_per_minute == 3 and Settings.from_env().agent_per_day == 200
+    monkeypatch.setenv("AGENT_RATE_PER_MINUTE", "zéro")
+    with pytest.raises(ConfigError):
+        Settings.from_env()

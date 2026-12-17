@@ -14,6 +14,8 @@ class Settings:
     cors_origins: list[str]
     mastra_url: str | None = None         # serveur Mastra interne ; sans lui, les routes /v1/agent et /v1/rapports répondent 503
     mastra_token: str | None = None       # MASTRA_INTERNAL_TOKEN (32 caractères au moins)
+    agent_per_minute: int = 10            # AGENT_RATE_PER_MINUTE : questions à l'agent IA par client et par minute
+    agent_per_day: int = 200              # AGENT_RATE_PER_DAY : idem par 24 h
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -33,4 +35,20 @@ class Settings:
             raise ConfigError("MASTRA_URL et MASTRA_INTERNAL_TOKEN vont ensemble : définir les deux ou aucun")
         if mastra_token and len(mastra_token) < 32:
             raise ConfigError("MASTRA_INTERNAL_TOKEN trop court (32 caractères au moins)")
-        return cls(dsn=dsn, api_keys=keys, cors_origins=origins, mastra_url=mastra_url, mastra_token=mastra_token)
+        per_minute = _positive_int("AGENT_RATE_PER_MINUTE", 10)
+        per_day = _positive_int("AGENT_RATE_PER_DAY", 200)
+        return cls(dsn=dsn, api_keys=keys, cors_origins=origins, mastra_url=mastra_url, mastra_token=mastra_token,
+                   agent_per_minute=per_minute, agent_per_day=per_day)
+
+
+def _positive_int(name: str, default: int) -> int:
+    raw = os.environ.get(name)
+    if raw is None or raw.strip() == "":
+        return default
+    try:
+        value = int(raw)
+    except ValueError:
+        raise ConfigError(f"{name} doit être un entier strictement positif") from None
+    if value < 1:
+        raise ConfigError(f"{name} doit être un entier strictement positif")
+    return value
