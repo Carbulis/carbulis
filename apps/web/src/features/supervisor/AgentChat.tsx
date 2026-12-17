@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Bot, ListPlus, MessageSquarePlus, Send, User as UserIcon } from 'lucide-react'
 import { demoAgent, SUGGESTIONS, type AgentReply } from '../../services/agent/agentService'
+import { liveAgent } from '../../services/agent/liveAgent'
+import { apiEnabled } from '../../services/datacarbu/client'
 import { useStations } from '../../hooks/useStations'
 import { useLocalState } from '../../hooks/useLocalState'
 import { addProposal } from '../validation/store'
@@ -11,6 +13,8 @@ import { fmtDateTime } from '../../utils/format'
 
 interface Msg { id: string; role: 'user' | 'agent'; text?: string; reply?: AgentReply; at: string; proposalAdded?: boolean }
 interface Conv { id: string; title: string; msgs: Msg[] }
+const agent = apiEnabled ? liveAgent : demoAgent
+const LIVE = agent.mode === 'live'
 const newConv = (): Conv => ({ id: `cv-${Date.now()}`, title: 'Nouvelle conversation', msgs: [] })
 
 export default function AgentChat() {
@@ -29,13 +33,13 @@ export default function AgentChat() {
 
   async function ask(q: string) {
     if (!q.trim() || busy) return
-    if (!snapshot) { toast('Les prix officiels ne sont pas chargés : l’agent ne peut pas répondre.', 'warn'); return }
+    if (!LIVE && !snapshot) { toast('Les prix officiels ne sont pas chargés : l’agent ne peut pas répondre.', 'warn'); return }
     const cid = conv.id
     const um: Msg = { id: `m-${Date.now()}`, role: 'user', text: q, at: new Date().toISOString() }
     patch(cid, (c) => ({ ...c, title: c.msgs.length ? c.title : q.slice(0, 40), msgs: [...c.msgs, um] }))
     setText(''); setBusy(true)
     try {
-      const reply = await demoAgent.ask(q, { stations: snapshot.stations, fetchedAt: snapshot.fetchedAt })
+      const reply = await agent.ask(q, { stations: snapshot?.stations ?? [], fetchedAt: snapshot?.fetchedAt ?? new Date() })
       patch(cid, (c) => ({ ...c, msgs: [...c.msgs, { id: `m-${Date.now()}a`, role: 'agent', reply, at: new Date().toISOString() }] }))
     } catch (e) {
       patch(cid, (c) => ({ ...c, msgs: [...c.msgs, { id: `m-${Date.now()}e`, role: 'agent', text: `Erreur : ${(e as Error).message}`, at: new Date().toISOString() }] }))
@@ -52,7 +56,9 @@ export default function AgentChat() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageTitle title="Agent superviseur" sub="Posez vos questions sur les prix, les régions, les économies et les clients. Les réponses citent leurs sources." />
-      <div className="mb-3"><Notice tone="warn" title="Mode démonstration — aucune IA connectée">Les réponses sont calculées par des règles à partir des prix officiels chargés et de données clients fictives. Une IA réelle pourra être branchée via un backend sécurisé.</Notice></div>
+      <div className="mb-3">{LIVE
+        ? <Notice tone="info" title="Assistant IA limité aux carburants">Il répond uniquement aux questions sur les prix, les stations, les prévisions, les flottes et les clients Carbulis. Les réponses viennent d'une IA : vérifiez-les avant toute décision.</Notice>
+        : <Notice tone="warn" title="Mode démonstration — aucune IA connectée">Les réponses sont calculées par des règles à partir des prix officiels chargés et de données clients fictives. L'IA réelle s'active dès que l'API Carbulis est configurée.</Notice>}</div>
       <div className="grid grid-cols-1 gap-4 md:grid-cols-[14rem_1fr]">
         <aside aria-label="Historique des conversations" className="space-y-2">
           <Button variant="secondary" className="w-full" onClick={() => { const c = newConv(); setConvs((cs) => [c, ...cs]); setActiveId(c.id) }}><MessageSquarePlus className="size-4" aria-hidden />Nouvelle</Button>
@@ -77,7 +83,7 @@ export default function AgentChat() {
                     {m.reply.sources.length > 0 && <p className="flex flex-wrap items-center gap-1 text-xs"><b>Sources :</b>{m.reply.sources.map((s) => <span key={s.label} className="inline-flex items-center gap-1"><SourceTag kind={s.kind} />{s.label}</span>)}</p>}
                     {m.reply.proposal && (m.proposalAdded ? <Badge tone="info">Ajoutée à la file de validation</Badge> : <Button variant="secondary" onClick={() => add(m)}><ListPlus className="size-4" aria-hidden />Soumettre à la validation humaine</Button>)}
                   </>)}
-                  <p className="text-[11px] text-muted">{fmtDateTime(m.at)} · mode démonstration</p>
+                  <p className="text-[11px] text-muted">{fmtDateTime(m.at)} · {LIVE ? 'réponse IA' : 'mode démonstration'}</p>
                 </div></div>)}
             {busy && <p className="text-sm text-muted" role="status">L'agent analyse les données…</p>}
             <div ref={endRef} />

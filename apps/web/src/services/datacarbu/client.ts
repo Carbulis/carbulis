@@ -32,3 +32,18 @@ export async function apiGet<T>(path: string, params: Record<string, string | nu
   if (!res.ok) throw new DatacarbuError(`L'API DATACarbu a répondu avec une erreur (HTTP ${res.status}).`, res.status)
   return (await res.json()) as T
 }
+
+export async function apiPost<T>(path: string, body: unknown, signal?: AbortSignal): Promise<T> {
+  if (!apiEnabled) throw new DatacarbuError("L'API DATACarbu n'est pas configurée.")
+  let res: Response
+  try {
+    res = await fetch(`${BASE}${path}`, { method: 'POST', signal, headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-API-Key': KEY }, body: JSON.stringify(body) })
+  } catch (e) {
+    if ((e as Error).name === 'AbortError') throw e
+    throw new DatacarbuError("Impossible de joindre l'API DATACarbu.")
+  }
+  if (res.status === 503) throw new DatacarbuError("L'agent IA n'est pas disponible pour le moment.", 503)
+  if (res.status === 429) throw new DatacarbuError('Trop de questions : patientez un instant puis réessayez.', 429)
+  if (!res.ok) throw new DatacarbuError(`L'API DATACarbu a répondu avec une erreur (HTTP ${res.status}).`, res.status)
+  return (await res.json()) as T
+}
